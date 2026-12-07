@@ -29,9 +29,9 @@ import (
 // Why not one resource with a block per type: Terraform and the framework
 // handle every attribute and block of a resource for every instance on every
 // plan, set or not. With the blocks of all 35 types a monitor was a large
-// object, and a plan of thousands of monitors took minutes and gigabytes
-// (docs/ARCHITECTURE.md, "Large configurations"). A resource per type is as
-// wide as its own type.
+// object, and a plan of thousands of monitors spent most of its work and
+// memory on blocks that were not set (docs/ARCHITECTURE.md, "Large
+// configurations"). A resource per type is as wide as its own type.
 
 // GAP: the catalog does not say which monitor types take a target and
 // locations from the caller. Until it does, these are the types that differ

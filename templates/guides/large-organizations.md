@@ -7,7 +7,7 @@ description: |-
 
 # Large organizations
 
-A configuration of a few hundred monitors needs nothing special. With thousands, four things decide whether `terraform plan` stays quick and fits into the memory of a CI runner. They are the same for Terraform and OpenTofu.
+A configuration of a few hundred monitors needs nothing special. With thousands, four things decide what a plan costs and whether it fits into the memory of a CI runner. They are the same for Terraform and OpenTofu.
 
 ## 1. One resource per monitor
 
@@ -66,9 +66,9 @@ The same holds for a status page component or a maintenance window per monitor. 
 
 ## 3. Several states, by team, region or environment
 
-A plan refreshes every resource of its state, and Terraform keeps all of them in memory. The time and memory of a plan grow with the size of the state, most of it Terraform's own work per resource (a state of as many `terraform_data` resources, which have no provider at all, is not much faster).
+A plan refreshes every resource of its state, and Terraform keeps all of them in memory. The work and memory of a plan grow with the size of the state, most of it Terraform's own work per resource (the same holds for `terraform_data` resources, which have no provider at all).
 
-Split a large configuration into several states, by team, region or environment, with tags that match (`tags = ["team-checkout"]`). Each state plans quickly, a mistake in one cannot touch the others, and teams apply independently. Give each state its own API key: the request limit is per key (section 4). Data sources (`watchfor_monitors` by tag, `watchfor_contact_group`) connect states where needed; do not refer from one large `for_each` to another per instance (section 2).
+Split a large configuration into several states, by team, region or environment, with tags that match (`tags = ["team-checkout"]`). Each state plans on its own, a mistake in one cannot touch the others, and teams apply independently. Give each state its own API key: the request limit is per key (section 4). Data sources (`watchfor_monitors` by tag, `watchfor_contact_group`) connect states where needed; do not refer from one large `for_each` to another per instance (section 2).
 
 ### A much larger state
 
@@ -78,11 +78,9 @@ It works, with memory as the limit. The provider sets Go's garbage collector to 
 GOGC=25 terraform plan
 ```
 
-An apply of thousands of new monitors is also long on Terraform's side: in a state of many thousands of resources, Terraform itself needs seconds per created resource with any provider, on top of the request limit below.
-
 ## 4. Requests: the key's limit and `bulk_read`
 
-The API allows 60 requests a minute per key on most plans; the provider stays under it. A create is one request, so a first apply of thousands of monitors takes hours at that rate, however high `-parallelism` is. A custom plan can raise the limit; the provider reads it from the API's response headers and uses it.
+The API allows 60 requests a minute per key on most plans; the provider stays under it. A create is one request, and creates follow the key's limit however high `-parallelism` is. A custom plan can raise the limit; the provider reads it from the API's response headers and uses it.
 
 A refresh is cheaper: the provider reads monitors with their settings and rules in batches of up to 100. By default (`bulk_read = "auto"`) it reads the monitors of the plan by ID, as many per request as Terraform reads at once (`-parallelism`, 10 by default), and lists the whole organization, 100 monitors per request, once that is cheaper. A `-target` of one monitor costs one request in any organization, a state that manages a small part of a large organization pays about one request per ten of its monitors and a few more, and a state of an organization of M monitors that manages most of them pays the listing, ⌈M/100⌉ requests, and up to a tenth of that on top ([Rate limits](rate-limits.md) has the exact rule).
 

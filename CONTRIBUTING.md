@@ -56,7 +56,7 @@ make testacc
 
 A change to a resource is tested on the oldest supported Terraform (1.11), the latest Terraform and the latest OpenTofu; CI does this for pull requests from this repository and every night.
 
-The API allows 60 requests per minute per key. The tests pace themselves; a full run takes about 25 minutes. Use a separate key for each run you start in parallel.
+The API allows 60 requests per minute per key. The tests pace themselves under that limit. Use a separate key for each run you start in parallel.
 
 Runs on several CLIs can share one test organization at the same time. Two things make that work: every object has a random name, and tests that change something an organization has only one of are opt-in. The report schedules, of which an organization has two: their test and their example run only with `WATCHFOR_ACC_REPORT_SCHEDULES=1`; set it on one run. The default notification channel and the default contact group: their tests and examples run only with `WATCHFOR_ACC_ORGANIZATION_DEFAULTS=1`, and only when nothing else uses the organization, because every monitor or channel that another test creates meanwhile gets the wrong default (`make testacc TESTARGS='-run "TestAccDefault|TestExamples/resources/watchfor_default_"'`).
 

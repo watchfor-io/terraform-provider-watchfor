@@ -30,7 +30,7 @@ import (
 // the rest (the measured create); plan them all (the measured refresh, which
 // must find nothing to change).
 //
-// Runs only with WATCHFOR_SCALE=1 (it takes minutes and gigabytes).
+// Runs only with WATCHFOR_SCALE=1: it is slow and memory-hungry; opt-in.
 // WATCHFOR_SCALE_N sets the total (default 5,000); WATCHFOR_SCALE_FIRST,
 // how many the first apply creates (default a tenth); WATCHFOR_SCALE_OUT, a
 // file the result table is appended to; WATCHFOR_SCALE_SEED, a directory
