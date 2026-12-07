@@ -1,0 +1,107 @@
+# golangci-lint v2 configuration. Strict on purpose: this code runs with
+# credentials in other people's pipelines.
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # Correctness.
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - bodyclose
+    - contextcheck
+    - durationcheck
+    - errorlint
+    - exhaustive
+    - forcetypeassert
+    - makezero
+    - nilerr
+    - noctx
+    - reassign
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+    # Security.
+    - gosec
+    # Clarity.
+    - copyloopvar
+    - dupword
+    - gocritic
+    - misspell
+    - nakedret
+    - predeclared
+    - revive
+    - whitespace
+  settings:
+    errcheck:
+      check-type-assertions: true
+    exhaustive:
+      default-signifies-exhaustive: true
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # struct layout is for readers, not for the allocator
+        - shadow
+    gosec:
+      excludes:
+        - G104 # unchecked errors are errcheck's job
+    misspell:
+      locale: US
+    nakedret:
+      max-func-lines: 0
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+          disabled: true # framework interfaces fix the signatures
+        - name: var-declaration
+        - name: var-naming
+  exclusions:
+    generated: lax
+    rules:
+      # Test fixtures: fake handlers and fixed credentials.
+      - path: _test\.go
+        linters: [gosec, noctx, forcetypeassert, errcheck, unparam, contextcheck]
+      # Generators and the test harness run local commands and write files.
+      - path: (internal/.*/gen/|internal/docsgen/|internal/e2e/)
+        linters: [gosec]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+    goimports:
+      local-prefixes:
+        - github.com/watchfor-io/terraform-provider-watchfor
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

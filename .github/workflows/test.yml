@@ -1,0 +1,195 @@
+name: Test
+
+on:
+  pull_request:
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.27.x"
+
+jobs:
+  build:
+    name: Build, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: true
+          cache: true
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.*"
+          terraform_wrapper: false
+      - run: go mod download
+      - name: go.mod and go.sum are tidy
+        run: go mod tidy && git diff --exit-code -- go.mod go.sum
+      - run: go build ./...
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.14.0
+      - name: Unit tests
+        # No network: the test that compares the catalog snapshot with a
+        # live API runs in the nightly workflow.
+        run: go test -race -count=1 ./...
+      - name: Known vulnerabilities (dependencies and the Go standard library)
+        run: make vulncheck
+      - name: Generated files are up to date
+        run: make check-generated
+      - name: Documentation is valid
+        run: cd tools && go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs validate --provider-dir .. --provider-name watchfor
+      - name: Every example validates
+        run: make validate-examples
+      - name: Release configuration is valid
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.5
+          args: check
+
+  acceptance:
+    name: Acceptance (${{ matrix.name }})
+    needs: build
+    # Acceptance tests need a test system and its secrets, which pull
+    # requests from forks and from Dependabot do not get. They run only when
+    # the repository variable WATCHFOR_ACCEPTANCE is "true", for pushes to
+    # main, manual runs and same-repository pull requests by people.
+    if: >-
+      vars.WATCHFOR_ACCEPTANCE == 'true' &&
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    environment: acceptance
+    # One run at a time per leg: the legs share a test organization, and
+    # each has its own API key (the request limit is per key).
+    concurrency:
+      group: acceptance-${{ matrix.name }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Terraform, the latest Terraform, the latest OpenTofu.
+          - name: terraform-1.11
+            cli: terraform
+            version: "1.11.*"
+            key: WATCHFOR_API_KEY_1
+          - name: terraform-latest
+            cli: terraform
+            version: "1.17.*"
+            key: WATCHFOR_API_KEY_2
+            # The one leg that runs the tests that change the organization's
+            # report schedules.
+            report_schedules: "1"
+          - name: opentofu-latest
+            cli: tofu
+            version: "1.13.*"
+            key: WATCHFOR_API_KEY_3
+          # The first Terraform with actions and terraform query: only the
+          # tests of those, the identity and the examples that use them.
+          - name: terraform-1.14
+            cli: terraform
+            version: "1.14.*"
+            key: WATCHFOR_API_KEY_4
+            run: "TestAcc.*Action|TestAccResourceIdentity|TestAdoptExisting|TestExamples/actions"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: true
+          cache: true
+      - if: matrix.cli == 'terraform'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ matrix.version }}
+          terraform_wrapper: false
+      - if: matrix.cli == 'tofu'
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ matrix.version }}
+          tofu_wrapper: false
+      - name: Mask the test system's host
+        # The URL is a secret and masked; its host alone, in an error or a
+        # log line, would not be.
+        run: echo "::add-mask::$(printf '%s' "$WATCHFOR_API_URL" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')"
+        env:
+          WATCHFOR_API_URL: ${{ secrets.WATCHFOR_API_URL }}
+      - name: Select the CLI
+        run: |
+          echo "TF_ACC_TERRAFORM_PATH=$(command -v ${{ matrix.cli }})" >> "$GITHUB_ENV"
+          if [ "${{ matrix.cli }}" = tofu ]; then
+            echo "TF_ACC_PROVIDER_NAMESPACE=hashicorp" >> "$GITHUB_ENV"
+            echo "TF_ACC_PROVIDER_HOST=registry.opentofu.org" >> "$GITHUB_ENV"
+          fi
+      - name: Acceptance and end-to-end tests
+        run: make testacc TESTARGS="${RUN:+-run '$RUN'}"
+        env:
+          RUN: ${{ matrix.run }}
+          WATCHFOR_API_URL: ${{ secrets.WATCHFOR_API_URL }}
+          WATCHFOR_API_KEY: ${{ secrets[matrix.key] }}
+          WATCHFOR_API_KEY_READONLY: ${{ secrets.WATCHFOR_API_KEY_READONLY }}
+          WATCHFOR_ACC_REPORT_SCHEDULES: ${{ matrix.report_schedules }}
+      - name: Sweep
+        if: always()
+        run: make sweep
+        env:
+          WATCHFOR_API_URL: ${{ secrets.WATCHFOR_API_URL }}
+          WATCHFOR_API_KEY: ${{ secrets[matrix.key] }}
+
+  # The tests that move the organization's default notification channel and
+  # default contact group. While they run, every other test that creates a
+  # monitor or a channel without naming a group would get the wrong one, so
+  # they run after the matrix, alone.
+  organization-defaults:
+    name: Acceptance (organization defaults)
+    needs: acceptance
+    if: ${{ !cancelled() && needs.acceptance.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: acceptance
+    concurrency:
+      group: acceptance-organization-defaults
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: true
+          cache: true
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.*"
+          terraform_wrapper: false
+      - name: Mask the test system's host
+        run: echo "::add-mask::$(printf '%s' "$WATCHFOR_API_URL" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')"
+        env:
+          WATCHFOR_API_URL: ${{ secrets.WATCHFOR_API_URL }}
+      - name: Tests and examples of the organization's defaults
+        run: make testacc TESTARGS='-run "TestAccDefault|TestExamples/resources/watchfor_default_"'
+        env:
+          WATCHFOR_API_URL: ${{ secrets.WATCHFOR_API_URL }}
+          WATCHFOR_API_KEY: ${{ secrets.WATCHFOR_API_KEY_2 }}
+          WATCHFOR_ACC_ORGANIZATION_DEFAULTS: "1"

@@ -1,0 +1,92 @@
+---
+page_title: "WatchFor Provider"
+description: |-
+  Manage WatchFor uptime and infrastructure monitoring as code: monitors of every type and their alert rules.
+---
+
+# WatchFor Provider
+
+The WatchFor provider manages [WatchFor](https://watchfor.io) uptime and infrastructure monitoring as code.
+
+- Monitors: one resource per monitor type, 35 in all — [`watchfor_http_monitor`](resources/http_monitor.md), [`watchfor_api_monitor`](resources/api_monitor.md), [`watchfor_dns_monitor`](resources/dns_monitor.md), [`watchfor_ssl_monitor`](resources/ssl_monitor.md), [`watchfor_heartbeat_monitor`](resources/heartbeat_monitor.md), [`watchfor_playwright_monitor`](resources/playwright_monitor.md), … ([all types](guides/monitor-types.md)). Each has the attributes every monitor has and a typed `settings` block with its own settings only; a misspelled or wrong setting is an error at `terraform validate`.
+- [`watchfor_alert_rule`](resources/alert_rule.md) — the conditions that open incidents, including the default rules every monitor is created with.
+- [`watchfor_notification_channel`](resources/notification_channel.md) — where incidents are delivered: Slack, email, PagerDuty, a webhook and 12 more, each with typed settings.
+- [`watchfor_contact`](resources/contact.md) and [`watchfor_contact_group`](resources/contact_group.md) — who is notified.
+- [`watchfor_on_call_schedule`](resources/on_call_schedule.md), [`watchfor_escalation_policy`](resources/escalation_policy.md) and [`watchfor_on_call_override`](resources/on_call_override.md) — who is on call, who is paged in which order, and planned cover.
+- [`watchfor_default_notification_channel`](resources/default_notification_channel.md) and [`watchfor_default_contact_group`](resources/default_contact_group.md) — which channel and which group are the organization's defaults.
+- [`watchfor_maintenance_window`](resources/maintenance_window.md) — planned work, once or recurring, during which alerts are muted.
+- [`watchfor_variable`](resources/variable.md) — organization variables and secrets that checks read by name.
+- [`watchfor_host`](resources/host.md) — servers that run the WatchFor agent, with the agent's token.
+- [`watchfor_report_schedule`](resources/report_schedule.md) — who gets the weekly and the monthly report.
+- [`watchfor_locations`](data-sources/locations.md) — the probe locations monitors run from.
+- [`watchfor_monitor`](data-sources/monitor.md) (data source) — one monitor with its status and full config; [`watchfor_monitors`](data-sources/monitors.md) — the monitors of a type, a tag or a name prefix. Both find monitors of every type and say which type each is.
+- [`watchfor_monitor_types`](data-sources/monitor_types.md) — the monitor type catalog.
+- [`watchfor_notification_channel`](data-sources/notification_channel.md) and [`watchfor_notification_channels`](data-sources/notification_channels.md) (data sources) — one channel, or all of them.
+- [`watchfor_contact_group`](data-sources/contact_group.md), [`watchfor_contact_groups`](data-sources/contact_groups.md), [`watchfor_hosts`](data-sources/hosts.md), [`watchfor_organization`](data-sources/organization.md) and [`watchfor_plan`](data-sources/plan.md) — what exists in the organization, and the limits of its plan.
+- [`watchfor_member`](data-sources/member.md), [`watchfor_members`](data-sources/members.md), [`watchfor_on_call_schedule`](data-sources/on_call_schedule.md), [`watchfor_on_call_schedules`](data-sources/on_call_schedules.md), [`watchfor_escalation_policy`](data-sources/escalation_policy.md) and [`watchfor_escalation_policies`](data-sources/escalation_policies.md) (data sources) — the people of the organization, and who is on call right now.
+- Actions (Terraform 1.14 and later): [`watchfor_check_now`](actions/check_now.md) runs a check now and can fail the apply when the target is unreachable; [`watchfor_pause_monitors`](actions/pause_monitors.md) and [`watchfor_resume_monitors`](actions/resume_monitors.md) pause and resume monitors by ID or tag; [`watchfor_complete_maintenance_window`](actions/complete_maintenance_window.md) ends a running window; [`watchfor_send_test_notification`](actions/send_test_notification.md) sends a test through a channel and fails the apply when it is not delivered. See [Actions](guides/actions.md).
+- List resources (Terraform 1.14 and later, `terraform query`) for the monitors of each type, alert rules, notification channels, contacts, contact groups, maintenance windows, status pages, on-call schedules and escalation policies: find what an organization already has and generate its configuration. See [Adopting existing WatchFor objects](guides/adopting-existing-objects.md).
+- [`watchfor_status_page`](resources/status_page.md), [`watchfor_status_page_component`](resources/status_page_component.md) and [`watchfor_status_page_component_order`](resources/status_page_component_order.md) — a status page built from monitors, by ID or by tag, and from the status pages of the services you depend on, with its components in order.
+- [`watchfor_status_page_announcement`](resources/status_page_announcement.md) — a notice on a status page that follows a change you roll out.
+- [`watchfor_status_page`](data-sources/status_page.md) (data source) and [`watchfor_status_pages`](data-sources/status_pages.md) — existing status pages, by ID or slug.
+- [`watchfor_third_party_service`](data-sources/third_party_service.md) and [`watchfor_third_party_services`](data-sources/third_party_services.md) — the external services a status page component can mirror, with their component names.
+
+It works with Terraform 1.11 and later and OpenTofu 1.11 and later. Import by identity needs Terraform or OpenTofu 1.12; actions and `terraform query` need Terraform 1.14.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+## Authentication
+
+Create an API key in the WatchFor dashboard under **Settings → API keys** and give it to the provider in the `WATCHFOR_API_KEY` environment variable:
+
+```shell
+export WATCHFOR_API_KEY="wf_live_…"
+terraform plan
+```
+
+A key belongs to one organization; that is the organization the provider manages. Managing resources needs a key with the `write` scope. A `read` key is enough for data sources and for `terraform plan`; an apply with it fails with an error that says so.
+
+The key can also be set with the `api_key` attribute. Do not write it into a configuration file: pass it through a variable marked `sensitive`, or use the environment variable.
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Environment variables
+
+| Variable | Attribute | Purpose |
+| --- | --- | --- |
+| `WATCHFOR_API_KEY` | `api_key` | The API key. |
+| `WATCHFOR_API_URL` | `base_url` | Root URL of the API, for a non-production system. |
+| `WATCHFOR_ORGANIZATION_ID` | `organization_id` | The organization an OAuth access token acts on. |
+
+An attribute set in the configuration wins over its environment variable.
+
+## How the provider behaves
+
+- **A second plan is empty.** State holds what the configuration says, not what the API echoes. Attributes you leave out keep the server's default and are not tracked, so a default never shows as a change. If the API stores a value differently from how it was written, the apply fails and names the stored form instead of leaving a permanent difference.
+- **Credentials stay out of state** when you use the write-only attributes (`<name>_wo`). The API never returns a credential, and the provider never tries to read one back. See [State and secrets](guides/state-and-secrets.md).
+- **Everything can be imported**, by ID or by identity, and what exists can be found with `terraform query`. See [Importing existing objects](guides/importing.md) and [Adopting existing WatchFor objects](guides/adopting-existing-objects.md).
+- **Rate limits are handled.** The provider stays under the API key's request limit, waits when the API asks it to and retries only what is safe to repeat. See [Rate limits](guides/rate-limits.md).
+- **No telemetry.** The provider talks to the WatchFor API and to nothing else.
+
+## Guides
+
+- [Monitor types](guides/monitor-types.md) — target format, alert metrics and default rules of every type.
+- [Web and API monitors](guides/monitors-web.md)
+- [Browser and page monitors](guides/monitors-browser.md)
+- [Network monitors](guides/monitors-network.md)
+- [Certificate, domain and reputation monitors](guides/monitors-security.md)
+- [Email monitors](guides/monitors-email.md)
+- [File transfer monitors](guides/monitors-files.md)
+- [Heartbeat and cron monitors](guides/monitors-heartbeat.md)
+- [Many monitors from one variable](guides/monitors-from-a-map.md)
+- [Alert routing](guides/alert-routing.md) — from a failed check to a message: rules, monitors, contact groups, channels.
+- [On-call](guides/on-call.md) — page a person: members, schedules, escalation policies.
+- [A status page as code](guides/status-page.md)
+- [Actions](guides/actions.md) — checks, pauses and maintenance on demand, and when to use an action instead of an attribute.
+- [State and secrets](guides/state-and-secrets.md)
+- [Importing existing objects](guides/importing.md) — import IDs and identities.
+- [Adopting existing WatchFor objects](guides/adopting-existing-objects.md) — `terraform query`, generated configuration, an empty plan.
+- [Large organizations](guides/large-organizations.md) — one resource per monitor, no references between large `for_each` resources, several states, plan time and memory.
+- [Rate limits](guides/rate-limits.md)

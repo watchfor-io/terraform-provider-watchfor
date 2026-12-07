@@ -1,0 +1,86 @@
+# Release build for the Terraform Registry and the OpenTofu Registry.
+# Layout and names follow the registry's requirements
+# (https://developer.hashicorp.com/terraform/registry/providers/publishing).
+version: 2
+
+# No `go mod tidy` here: a release builds exactly the committed go.mod and
+# go.sum. The release workflow checks that they are tidy before this runs.
+
+builds:
+  - env:
+      # No cgo: the binary must run on any host and in HCP Terraform.
+      - CGO_ENABLED=0
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    flags:
+      - -trimpath
+    ldflags:
+      - "-s -w -X main.version={{ .Version }}"
+    goos:
+      - freebsd
+      - windows
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - "386"
+      - arm
+      - arm64
+      - s390x
+    ignore:
+      - goos: darwin
+        goarch: "386"
+      - goos: darwin
+        goarch: s390x
+      - goos: freebsd
+        goarch: s390x
+      - goos: windows
+        goarch: arm
+      - goos: windows
+        goarch: s390x
+    binary: "{{ .ProjectName }}_v{{ .Version }}"
+
+archives:
+  - formats:
+      - zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
+  name_template: "{{ .ProjectName }}_{{ .Version }}_SHA256SUMS"
+  algorithm: sha256
+
+# The registries verify this detached signature of the checksum file against
+# the public key registered for the namespace. The key must be RSA or DSA.
+signs:
+  - artifacts: checksum
+    args:
+      - "--batch"
+      - "--local-user"
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - "--output"
+      - "${signature}"
+      - "--detach-sign"
+      - "${artifact}"
+
+# One SPDX SBOM per archive (needs syft on PATH; the release workflow
+# installs it).
+sboms:
+  - artifacts: archive
+
+release:
+  # A tag with a pre-release part (v0.2.0-rc.1) is published as a
+  # pre-release on GitHub.
+  prerelease: auto
+  # Named here, so that the configuration does not depend on a git remote.
+  github:
+    owner: watchfor-io
+    name: terraform-provider-watchfor
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
+
+# CHANGELOG.md is written by hand; the release notes link to it.
+changelog:
+  disable: true

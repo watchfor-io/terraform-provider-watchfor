@@ -1,0 +1,93 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.RenderedProviderName}}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+{{ tffile "examples/resources/watchfor_notification_channel/resource.tf" }}
+
+## Routing
+
+`contact_group_ids` is the alert route. A monitor notifies its contact groups, and every enabled channel that delivers for one of those groups receives the incident, filtered by `severity_filter`.
+
+| `contact_group_ids` | Result |
+| --- | --- |
+| left out | A new channel is linked to the organization's default contact group. An existing channel keeps its groups. |
+| a list of IDs | Exactly these groups. |
+| `[]` | No group. The channel receives nothing, and the API says so in a warning. Not possible for `email`. |
+
+## Credentials and delivery addresses
+
+The API never returns a credential of a channel, and it masks the delivery addresses `url` (webhook) and `server_url` (ntfy, gotify) the same way. The provider does not read them: what the state holds is what the configuration set.
+
+Every credential has three attributes, shown here for `webhook_url`:
+
+| Attribute | Purpose |
+| --- | --- |
+| `webhook_url_wo` | The credential, write-only: sent to the API during apply, never written to the plan or the state. |
+| `webhook_url_wo_version` | A number you change to send `webhook_url_wo` again. |
+| `webhook_url` | The credential, sensitive and stored in the state. |
+
+- A new value of a write-only attribute is not a change by itself. Change the version (1 → 2) to send it, for example after rotating the credential.
+- **A changed setting sends the credentials again**, without a version change. The API requires it: it refuses to deliver a stored credential to a new address (`server_url`, `url`), and answers such a change without the credential with "changing where this channel delivers needs its secret again". The provider sends every credential of the block together with any changed setting, also a write-only one, so this never fails for a channel whose credentials are in the configuration.
+- A credential that the type cannot be without (`webhook_url` of `slack`, `routing_key` of `pagerduty`, …) must be set when the channel is created. An imported channel keeps the credential it has on the server until the configuration sets one.
+- A change of an address or a credential made outside Terraform is not detected: there is nothing to compare with.
+
+See [State and secrets](../guides/state-and-secrets.md).
+
+## The default channel
+
+An organization always has exactly one default channel, and the default channel cannot be deleted. `is_default` says whether this channel is it, and is read-only.
+
+Which channel is the default is a setting of the organization, not of a channel: use [`watchfor_default_notification_channel`](default_notification_channel.md). To destroy the channel that is the default, point that resource at another channel first, apply, and destroy the channel in a second step. Destroying it while it is the default fails with the API's conflict and this explanation.
+
+## Conflicts and limits
+
+The API refuses a channel with `409 Conflict` in three cases. The provider reports each with the API's own message, which names the other channel:
+
+| Case | What to do |
+| --- | --- |
+| Another channel of the same type has the same name (case is ignored). | Choose another name, or import the existing channel: the message contains its ID. |
+| Another `webhook` channel has the same `url`, contact groups and severities. It would notify twice. | Change `url`, `contact_group_ids` or `severity_filter`, or remove one of the two. With different groups or severities the channel is saved with a warning. |
+| The channel is the default and is being deleted. | Move the default first; see above. |
+
+An organization can have 100 channels; the next one is refused with `403`.
+
+## Warnings
+
+A channel can be saved in a state in which it delivers nothing: not linked to a contact group, or switched off. The API reports that with the saved channel, and the provider shows it as a warning of the apply. The same goes for a `webhook` channel whose `url` another channel uses too. The warning repeats on every apply that changes the channel until the cause is gone.
+
+The API can compare only the `url` of `webhook` channels. The webhook URLs of Slack, Discord, Teams and the like are credentials, stored encrypted: two such channels with the same URL are not detected.
+
+## Testing a channel
+
+On Terraform 1.14 and later, the action [`watchfor_send_test_notification`](../actions/send_test_notification.md) sends a test notification when a channel is created, and fails the apply when the receiving service refuses it.
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+A channel is imported by its ID, a whole number. It is in the address of the channel's page in the dashboard, in `GET /notification-channels`, and in the `watchfor_notification_channels` data source.
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+{{ tffile "examples/resources/watchfor_notification_channel/import-by-string-id.tf" }}
+
+In Terraform v1.12.0 and later, and OpenTofu 1.12 and later, the `import` block can be used with the `identity` attribute instead, for example:
+
+{{ tffile "examples/resources/watchfor_notification_channel/import-by-identity.tf" }}
+
+{{ .IdentitySchemaMarkdown | trimspace }}
+
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
+
+{{ codefile "shell" "examples/resources/watchfor_notification_channel/import.sh" }}
+
+After an import the credentials (including a webhook's `url` and an ntfy `topic`) are not in the state and stay as they are on the server; a `server_url` is imported as the literal `__redacted__`, which the API reads as "keep what is stored". Configuration written by `terraform plan -generate-config-out` is valid as it is and changes nothing. Add the credentials, and replace `__redacted__` with the real address, when you want Terraform to manage them: that apply sends them.

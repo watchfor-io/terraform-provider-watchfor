@@ -1,0 +1,27 @@
+# Build output
+/terraform-provider-watchfor
+/dist/
+/bin/
+*.test
+*.out
+coverage.html
+
+# Terraform / OpenTofu working files
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!examples/**/*.tfvars.example
+
+# Credentials never belong in this repository
+.env
+*.env
+.envrc
+
+# Editors
+.idea/
+.vscode/
+*.swp
+.DS_Store
