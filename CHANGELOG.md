@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org) in terms of your configuration and state: a major version is needed to remove or rename an attribute, to change an import ID or a default. Entries are written by hand, newest first.
 
+## 0.1.1 (2026-12-07)
+
+The first version on the Terraform Registry. The provider is the same as 0.1.0; the release no longer carries SBOM files, because the Registry accepts a checksum file that lists only the provider archives and the manifest, and refused 0.1.0 for it.
+
 ## 0.1.0 (2026-12-07)
 
 First release: every monitor type as a resource of its own, alert rules, notification channels and their routing, contacts and groups, on-call schedules and escalation policies, maintenance windows, status pages, hosts, variables and report schedules; data sources for all of them; list resources, resource identity and actions for Terraform 1.14 and later.

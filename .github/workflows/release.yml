@@ -41,10 +41,6 @@ jobs:
           grep -q "^## ${version} " CHANGELOG.md || { echo "CHANGELOG.md has no section for ${version}"; exit 1; }
       - name: go.mod and go.sum are tidy
         run: go mod tidy && git diff --exit-code -- go.mod go.sum
-      - name: Install syft (SBOM)
-        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          syft-version: v1.57.2
       - name: Import the signing key
         id: import_gpg
         uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0

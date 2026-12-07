@@ -64,11 +64,6 @@ signs:
       - "--detach-sign"
       - "${artifact}"
 
-# One SPDX SBOM per archive (needs syft on PATH; the release workflow
-# installs it).
-sboms:
-  - artifacts: archive
-
 release:
   # A tag with a pre-release part (v0.2.0-rc.1) is published as a
   # pre-release on GitHub.

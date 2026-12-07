@@ -25,4 +25,4 @@ Security fixes are made for the latest released minor version.
 
 ## Release integrity
 
-Releases are built by GitHub Actions from a tag. The release job runs in the `release` environment, which holds the signing key and is set up to require a reviewer. Each release has a `SHA256SUMS` file signed with the provider's GPG key (the key registered with the Terraform Registry and the OpenTofu Registry), an SBOM per archive, and a build provenance attestation. Workflow actions are pinned by commit.
+Releases are built by GitHub Actions from a tag. The release job runs in the `release` environment, which holds the signing key and is set up to require a reviewer. Each release has a `SHA256SUMS` file signed with the provider's GPG key (the key registered with the Terraform Registry and the OpenTofu Registry) and a build provenance attestation. The checksum file lists only the provider archives and the registry manifest, as the registries require. Workflow actions are pinned by commit.
