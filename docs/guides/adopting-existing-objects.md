@@ -193,7 +193,7 @@ Generated configuration is a starting point:
 - **Default alert rules** come with `adopt_system_rule = true`. Keep it: destroying such a rule switches it off, because a system rule cannot be deleted. `system = false` lists only the rules that were added to monitors.
 - **Credentials are not found.** WatchFor never returns them: generated channels and monitors have none, and keep the credentials stored in WatchFor until the configuration sets them (preferably with the write-only `_wo` attributes). A channel's webhook address comes out as `__redacted__`, which the API reads as "keep what is stored".
 - **The identity carries the organization.** An import block whose `organization_id` is not the organization of the provider's API key is refused, so configuration generated against one organization cannot be imported into another by mistake.
-- **Cost.** `terraform query` without `-generate-config-out` lists: one request per page of up to 100 objects. Generating configuration also reads each object as an import would. Monitors and alert rules come from the bulk read (pages of 100 monitors with their rules); every other object costs one request. 300 objects other than monitors take about six minutes at the default limit of 60 requests a minute; see [Rate limits](rate-limits.md).
+- **Cost.** `terraform query` without `-generate-config-out` lists: one request per page of up to 100 objects. Generating configuration also reads each object as an import would. Monitors and alert rules come from the bulk read (pages of 100 monitors with their rules); every other object costs one request. These requests count against the key's limit; see [Rate limits](rate-limits.md).
 
 ## OpenTofu, and Terraform before 1.14
 

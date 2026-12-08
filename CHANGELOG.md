@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org) in terms of your configuration and state: a major version is needed to remove or rename an attribute, to change an import ID or a default. Entries are written by hand, newest first.
 
+## 0.1.2 (2026-12-08)
+
+* Documentation: the guides describe costs as formulas and no longer give time estimates.
+
 ## 0.1.1 (2026-12-07)
 
 The first version on the Terraform Registry. The provider is the same as 0.1.0; the release no longer carries SBOM files, because the Registry accepts a checksum file that lists only the provider archives and the manifest, and refused 0.1.0 for it.

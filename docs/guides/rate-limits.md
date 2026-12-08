@@ -11,7 +11,7 @@ The WatchFor API limits each API key to a number of requests per minute: 60 on m
 
 ## What the provider does
 
-- **It paces itself.** Requests go out a few at a time and then at a steady rate that stays just under the limit, so a large plan is slow rather than failing.
+- **It paces itself.** Requests go out a few at a time and then at a steady rate that stays just under the limit, so a large plan waits instead of failing.
 - **It reads the limit from the API.** Every response carries the key's limit and what is left of it (`X-RateLimit-*`). A key with a higher limit is used at that rate without configuration. When the key has no requests left, for example because another tool uses the same key, the provider waits for the window to pass.
 - **It honors `Retry-After`.** A `429` is waited out and the request sent again. When the next answer is a `429` too, the wait at least doubles each time, whatever the API suggests, for up to two and a half minutes per request: a key whose minute is used up by another run is waited for, not failed on.
 - **It retries only what is safe.** Reads, updates and deletes are repeated after a server error (5xx) or a network failure, up to `max_retries` times with growing pauses. A create is repeated only with an idempotency key, which makes the API answer with the result of the first attempt instead of creating a second object.
@@ -60,9 +60,9 @@ The WatchFor API limits each API key to a number of requests per minute: 60 on m
 | Read `watchfor_status_pages` or `watchfor_third_party_services` | 1 |
 | Read `watchfor_third_party_service` | 1 by `slug`, 2 by `name` |
 
-A plan refreshes every resource. With 250 monitors and two rules each, that is about 750 requests: at 60 per minute, a little over 12 minutes.
+A plan refreshes every resource. Without bulk reads, that is one request per monitor and one per alert rule.
 
-Where the API supports reading monitors together with their config and alert rules, the provider uses it, in one of two ways: by ID, up to 100 monitors per request, joined as Terraform reads them in parallel (about the number of monitors divided by `-parallelism`, 10 by default); or by listing every monitor of the organization, 100 per request, after which every read of a monitor or rule is answered from the listing. The same plan of 250 monitors needs a few requests for its monitors and rules instead of 750. The provider detects the support by itself.
+Where the API supports reading monitors together with their config and alert rules, the provider uses it, in one of two ways: by ID, up to 100 monitors per request, joined as Terraform reads them in parallel (about the number of monitors divided by `-parallelism`, 10 by default); or by listing every monitor of the organization, 100 per request, after which every read of a monitor or rule is answered from the listing. A plan then needs one request per batch of monitors and their rules instead of one per object. The provider detects the support by itself.
 
 Which way is the `bulk_read` setting. The default, `auto`, decides from the reads as they arrive, in an organization of M monitors:
 

@@ -13,7 +13,7 @@ import (
 // WATCHFOR_SCALE_SEED names a directory. The first run creates the monitors
 // as usual and saves the stub's data and the state there; a later run loads
 // both and measures only the plan with nothing to change. Creating many
-// thousands of monitors takes a long time on Terraform's side (its per-resource
+// thousands of monitors is slow on Terraform's side (its per-resource
 // work grows with the size of the state), which the plan measurement does
 // not need.
 type scaleSeed struct{ dir string }
