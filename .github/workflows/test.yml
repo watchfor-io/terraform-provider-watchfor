@@ -1,10 +1,11 @@
 name: Test
 
+# No paths-ignore: the main ruleset requires "Build, lint, unit tests", and a
+# workflow skipped by a path filter never reports that check, so a pull
+# request that changes only README.md or CHANGELOG.md could never merge. The
+# job takes about three minutes, so it runs on every pull request.
 on:
   pull_request:
-    paths-ignore:
-      - "README.md"
-      - "CHANGELOG.md"
   push:
     branches: [main]
   workflow_dispatch:
