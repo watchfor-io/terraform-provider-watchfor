@@ -54,7 +54,7 @@ resource "watchfor_http_monitor" "website" {
 
 ## Documentation
 
-The documentation is in [`docs/`](docs/index.md) and, once the provider is published, on the Terraform Registry and the OpenTofu Registry.
+The provider is on the [Terraform Registry](https://registry.terraform.io/providers/watchfor-io/watchfor/latest) and the [OpenTofu Registry](https://search.opentofu.org/provider/watchfor-io/watchfor/latest): `terraform init` and `tofu init` install it from the configuration above. The documentation is in [`docs/`](docs/index.md) and on both registries.
 
 - [Provider configuration](docs/index.md)
 - [Monitor types](docs/guides/monitor-types.md): target format, alert metrics and default rules of every type
