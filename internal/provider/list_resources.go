@@ -44,6 +44,8 @@ func listResources() []func() list.ListResource {
 		listable(newContactResource, byID("contact"), contactLister),                                    // watchfor_contact
 		listable(newContactGroupResource, byID("contact group"), contactGroupLister),                    // watchfor_contact_group
 		listable(newEscalationPolicyResource, byIntegerID("escalation policy"), escalationPolicyLister), // watchfor_escalation_policy
+		listable(newHomeAlertingResource, homeIdentity, homeLister("the alerting")),                     // watchfor_home_alerting
+		listable(newHomeSettingsResource, homeIdentity, homeLister("the settings")),                     // watchfor_home_settings
 		listable(newMaintenanceWindowResource, byID("maintenance window"), maintenanceWindowLister),     // watchfor_maintenance_window
 		listable(newNotificationChannelResource, byIntegerID("notification channel"), channelLister),    // watchfor_notification_channel
 		listable(newOnCallScheduleResource, byIntegerID("on-call schedule"), onCallScheduleLister),      // watchfor_on_call_schedule
@@ -438,6 +440,36 @@ var contactGroupLister = lister{
 		}
 		return out, diags
 	},
+}
+
+// Homes. Both resources of a home are found by the home.
+
+func homeLister(what string) lister {
+	return lister{
+		description: "Finds " + what + " of the organization's homes: one result per home. Homes themselves are registered by Home Assistant.",
+		filters: map[string]listschema.Attribute{"name_prefix": listschema.StringAttribute{
+			Optional: true, MarkdownDescription: "Only homes whose name starts with this text (letter case matters).",
+			Validators: []validator.String{stringvalidator.LengthAtLeast(1)},
+		}},
+		list: func(ctx context.Context, c *client.Client, config tfsdk.Config) ([]listedObject, diag.Diagnostics) {
+			f, diags := listFilters[namePrefixListFilters](ctx, config)
+			if diags.HasError() {
+				return nil, diags
+			}
+			homes, err := c.ListHomes(ctx)
+			if err != nil {
+				listError(&diags, "homes", err)
+				return nil, diags
+			}
+			var out []listedObject
+			for _, h := range homes {
+				if hasPrefix(h.Name, f.NamePrefix) {
+					out = append(out, listedObject{parts: stringParts(h.ID), display: h.Name})
+				}
+			}
+			return out, diags
+		},
+	}
 }
 
 // Maintenance windows.

@@ -20,6 +20,7 @@ An organization that has used the dashboard for a while has monitors, alert rule
 | [`watchfor_status_page`](../list-resources/status_page.md) | `name_prefix` |
 | [`watchfor_on_call_schedule`](../list-resources/on_call_schedule.md) | `name_prefix` |
 | [`watchfor_escalation_policy`](../list-resources/escalation_policy.md) | `name_prefix` |
+| [`watchfor_home_settings`](../list-resources/home_settings.md), [`watchfor_home_alerting`](../list-resources/home_alerting.md) | `name_prefix` (of the home) |
 
 Hosts, variables, status page components and announcements, on-call overrides, report schedules and the organization's defaults are imported with `import` blocks; see [Importing existing objects](importing.md).
 

@@ -167,7 +167,7 @@ func (r *statusPageComponentResource) Schema(_ context.Context, _ resource.Schem
 					"service_slug": schema.StringAttribute{
 						Optional:            true, // required when the block is present: requiredInBlock
 						MarkdownDescription: "Required. Slug of the service, e.g. `github`. A slug the catalog does not have fails the apply.",
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 60)},
+						Validators:          []validator.String{stringvalidator.LengthBetween(1, 200)},
 					},
 					"components": schema.SetAttribute{
 						ElementType: types.StringType,

@@ -11,6 +11,8 @@ func dataSources() []func() datasource.DataSource {
 		newContactGroupsDataSource,        // watchfor_contact_groups
 		newEscalationPoliciesDataSource,   // watchfor_escalation_policies
 		newEscalationPolicyDataSource,     // watchfor_escalation_policy
+		newHomeDataSource,                 // watchfor_home
+		newHomesDataSource,                // watchfor_homes
 		newHostsDataSource,                // watchfor_hosts
 		newLocationsDataSource,            // watchfor_locations
 		newMemberDataSource,               // watchfor_member

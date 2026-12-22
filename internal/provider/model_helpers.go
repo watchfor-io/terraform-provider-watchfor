@@ -34,6 +34,14 @@ func (m *mismatchList) add(name, configured string, got attr.Value) {
 	*m = append(*m, fmt.Sprintf("%s: configured %s, the API stored %s", name, configured, shown))
 }
 
+// fillUnknown gives a planned value the configuration left to the server
+// what the server has. A known or null value stays as planned.
+func fillUnknown[T attr.Value](planned *T, stored T) {
+	if (*planned).IsUnknown() {
+		*planned = stored
+	}
+}
+
 // stringChange is the PATCH field for an optional string the API can clear
 // with null: omitted when nothing changes, null when the attribute was
 // removed from the configuration, else the new value.

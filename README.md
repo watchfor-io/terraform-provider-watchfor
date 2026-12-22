@@ -10,12 +10,14 @@ Manage [WatchFor](https://watchfor.io) uptime and infrastructure monitoring as c
 - **`watchfor_maintenance_window`** — planned work, once or recurring, during which alerts are muted.
 - **`watchfor_variable`** — organization variables and secrets that checks read by name.
 - **`watchfor_host`** — servers that run the WatchFor agent, with the agent's token.
+- **`watchfor_home_settings`**, **`watchfor_home_alerting`** — the settings of a Home Assistant home, and who is told about what in it, how urgently and when.
 - **`watchfor_report_schedule`** — who gets the weekly and the monthly report.
 - **`watchfor_status_page`**, **`watchfor_status_page_component`**, **`watchfor_status_page_component_order`**, **`watchfor_status_page_announcement`** — a status page built from monitors and from the status pages of the services you depend on.
 - **`watchfor_locations`** — the probe locations monitors run from.
 - Actions (Terraform 1.14+) **`watchfor_check_now`**, **`watchfor_pause_monitors`**, **`watchfor_resume_monitors`**, **`watchfor_complete_maintenance_window`** and **`watchfor_send_test_notification`** — operational steps in a pipeline: check now, pause for a procedure, end a window early, test a channel.
 - **List resources** for `terraform query` (Terraform 1.14+) and a **resource identity** on every resource — find what an organization already has, generate its configuration, import it with an empty plan.
 - Data sources **`watchfor_monitor`** and **`watchfor_monitors`** — one monitor of any type with its status, or the monitors of a type, tag or name prefix.
+- Data sources **`watchfor_home`** and **`watchfor_homes`** — one Home Assistant home with its checks, or all homes.
 - Data sources **`watchfor_contact_group`**, **`watchfor_contact_groups`**, **`watchfor_hosts`**, **`watchfor_organization`** and **`watchfor_plan`** — what exists in the organization, and the limits of its plan.
 
 ```terraform
@@ -62,6 +64,7 @@ The provider is on the [Terraform Registry](https://registry.terraform.io/provid
 - [Alert routing](docs/guides/alert-routing.md): rules, monitors, contact groups and notification channels
 - [On-call](docs/guides/on-call.md): members, schedules, escalation policies
 - [A status page as code](docs/guides/status-page.md): components by tag, their order, a third-party dependency
+- [Homes](docs/guides/homes.md): Home Assistant homes, one set of rules for many
 - [State and secrets](docs/guides/state-and-secrets.md): what is stored in state, write-only attributes, organization variables
 - [Actions](docs/guides/actions.md): checks, pauses and maintenance on demand
 - [Importing existing objects](docs/guides/importing.md): import IDs and identities

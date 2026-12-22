@@ -16,6 +16,8 @@ func resources() []func() resource.Resource {
 		identified(newDefaultContactGroupResource, organizationSingleton),                      // watchfor_default_contact_group
 		identified(newDefaultNotificationChannelResource, organizationSingleton),               // watchfor_default_notification_channel
 		identified(newEscalationPolicyResource, byIntegerID("escalation policy")),              // watchfor_escalation_policy
+		identified(newHomeAlertingResource, homeIdentity),                                      // watchfor_home_alerting
+		identified(newHomeSettingsResource, homeIdentity),                                      // watchfor_home_settings
 		identified(newHostResource, byID("host")),                                              // watchfor_host
 		identified(newMaintenanceWindowResource, byID("maintenance window")),                   // watchfor_maintenance_window
 		identified(newNotificationChannelResource, byIntegerID("notification channel")),        // watchfor_notification_channel
@@ -49,6 +51,9 @@ var (
 	}}
 	componentOrderIdentity = identitySpec{parts: []identityPart{
 		idPart("status_page_id", "ID of the status page (UUID)."),
+	}}
+	homeIdentity = identitySpec{parts: []identityPart{
+		idPart("home_id", "ID of the home (UUID)."),
 	}}
 	variableIdentity = identitySpec{parts: []identityPart{
 		idPart("name", "Name of the variable."),
