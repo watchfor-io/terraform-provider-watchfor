@@ -18,6 +18,10 @@ BUG FIXES:
 
 * resource/watchfor_status_page_component, data source/watchfor_third_party_service: the slug of an external service (`third_party.service_slug`, `slug`) may have up to 200 characters, as in the API. The provider refused slugs longer than 60.
 
+NOTES:
+
+* Built with Go 1.27.5.
+
 ## 0.1.2 (2026-12-08)
 
 * Documentation: the guides describe costs as formulas and no longer give time estimates.
