@@ -54,7 +54,7 @@ func (d *thirdPartyServiceDataSource) Schema(_ context.Context, _ datasource.Sch
 				Computed:            true,
 				MarkdownDescription: "Slug of the service, e.g. `github`. Exactly one of `slug` and `name` must be set.",
 				Validators: []validator.String{
-					stringvalidator.LengthBetween(1, 60),
+					stringvalidator.LengthBetween(1, 200),
 				},
 			},
 			"name": schema.StringAttribute{

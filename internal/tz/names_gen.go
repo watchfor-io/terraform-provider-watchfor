@@ -3,7 +3,7 @@
 package tz
 
 // source is where the names come from.
-const source = "the tz database of go1.27.1"
+const source = "the tz database of go1.27.5"
 
 // names is every time zone name of the tz database, alias names included.
 var names = []string{

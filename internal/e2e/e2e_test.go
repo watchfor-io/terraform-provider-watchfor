@@ -295,6 +295,7 @@ func TestExamples(t *testing.T) {
 				// is a literal dollar sign in a replacement.
 				text = nameFromKey.ReplaceAllString(text, "${1}\""+prefix+"$${each.key}\"")
 				text = uniqueStatusPageSlugs(text, prefix) // status_page_test.go
+				text = uniqueHomePrefixes(text, prefix)    // homes_test.go
 				for _, name := range variablesWithoutDefault(text) {
 					vars[name] = placeholder(t, name)
 				}
@@ -314,6 +315,7 @@ func TestExamples(t *testing.T) {
 			}
 
 			w.mustRun("validate", "-no-color")
+			registerExampleHomes(t, all.String()) // homes_test.go
 			w.apply()
 			if strings.HasPrefix(filepath.ToSlash(rel), "data-sources/") {
 				// A data source example prints what the organization has,
@@ -355,6 +357,7 @@ func hasActions(t *testing.T) bool {
 //   - An example that moves a default of the organization: every monitor or
 //     channel another example creates meanwhile would get that default, and
 //     hold on to it when this example is destroyed.
+//   - An example with a home: a plan has room for a few homes only.
 func runsAlone(t *testing.T, files []string) bool {
 	t.Helper()
 	for _, file := range files {
@@ -362,7 +365,8 @@ func runsAlone(t *testing.T, files []string) bool {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(string(content), `resource "watchfor_on_call_schedule"`) || strings.Contains(string(content), `resource "watchfor_default_`) {
+		if strings.Contains(string(content), `resource "watchfor_on_call_schedule"`) || strings.Contains(string(content), `resource "watchfor_default_`) ||
+			homeByName.Match(content) || homesByPrefix.Match(content) {
 			return true
 		}
 	}

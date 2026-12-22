@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org) in terms of your configuration and state: a major version is needed to remove or rename an attribute, to change an import ID or a default. Entries are written by hand, newest first.
 
+## 0.2.0 (2026-12-22)
+
+Homes: the settings and the alerting of Home Assistant installs as code. Home Assistant registers a home and decides what it checks; the provider manages what WatchFor decides about it.
+
+FEATURES:
+
+* **New resource:** `watchfor_home_settings` — name, silence before the home is unreachable, quiet window, digest time, severity of missing sensors and `paused` of a home that exists. Only what the configuration sets is managed; destroying it leaves the home as it is.
+* **New resource:** `watchfor_home_alerting` — who is told about what in a home, how urgently and when: one block per alerting row (`unreachable`, `safety`, `devices_offline`, `batteries_low`, `batteries_critical`, `system`, `watches`), `check_override` blocks for checks that differ from their row, and `checks_without_override` for checks that must not. Only what the configuration sets is managed; destroying it leaves the alerting as it is.
+* **New data sources:** `watchfor_home` — one home by ID or exact name, with its checks; `watchfor_homes` — every home.
+* **New list resources** for `terraform query` (Terraform 1.14 or later): `watchfor_home_settings` and `watchfor_home_alerting`, filtered by the start of the home's name.
+* New guide: [Homes](docs/guides/homes.md).
+
+BUG FIXES:
+
+* resource/watchfor_status_page_component, data source/watchfor_third_party_service: the slug of an external service (`third_party.service_slug`, `slug`) may have up to 200 characters, as in the API. The provider refused slugs longer than 60.
+
+NOTES:
+
+* Built with Go 1.27.5.
+
 ## 0.1.2 (2026-12-08)
 
 * Documentation: the guides describe costs as formulas and no longer give time estimates.

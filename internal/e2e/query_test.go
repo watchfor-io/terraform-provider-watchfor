@@ -129,6 +129,10 @@ func adoptWithQuery(t *testing.T, prefix, monitorID string) {
 			// template (internal/docsgen); the HTTP one stands for all.
 			continue
 		}
+		if strings.HasPrefix(typ, "watchfor_home_") {
+			// No configuration creates a home: TestAdoptHome registers one.
+			continue
+		}
 		t.Run(typ, func(t *testing.T) {
 			content, err := os.ReadFile(file)
 			if err != nil {

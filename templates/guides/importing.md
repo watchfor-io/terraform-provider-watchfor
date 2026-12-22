@@ -15,6 +15,7 @@ Every resource of this provider can be imported, by ID or by identity. To find m
 | `watchfor_alert_rule` | `<monitor_id>/<rule_id>` | `0b0f4a52-4a4c-4d54-9f43-3f0c2f0e7a11/7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f` |
 | `watchfor_contact` | `<contact_id>` | `5f0c1d1e-6a53-4f0b-9c0e-2d3a4b5c6d7e` |
 | `watchfor_contact_group` | `<group_id>` | `9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d` |
+| `watchfor_home_settings`, `watchfor_home_alerting` | `<home_id>` | `2f6b8d1c-4e3a-4b7f-9c05-8a1d2e3f4b5c` |
 | `watchfor_host` | `<host_id>` | `7d6c5b4a-3f2e-4d1c-8b0a-9f8e7d6c5b4a` |
 | `watchfor_maintenance_window` | `<window_id>` | `3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a` |
 | `watchfor_notification_channel` | `<channel_id>` | `500` |

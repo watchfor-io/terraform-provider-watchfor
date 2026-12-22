@@ -31,7 +31,7 @@ func TestProviderSchemaIsValid(t *testing.T) {
 		t.Errorf("schema diagnostic: %s: %s", d.Summary, d.Detail)
 	}
 	for _, name := range []string{
-		"watchfor_alert_rule", "watchfor_contact", "watchfor_contact_group", "watchfor_host", "watchfor_maintenance_window",
+		"watchfor_alert_rule", "watchfor_contact", "watchfor_contact_group", "watchfor_home_alerting", "watchfor_home_settings", "watchfor_host", "watchfor_maintenance_window",
 		"watchfor_http_monitor", "watchfor_heartbeat_monitor", "watchfor_ports_monitor", "watchfor_breach_monitor",
 		"watchfor_notification_channel", "watchfor_report_schedule", "watchfor_variable",
 		"watchfor_default_contact_group", "watchfor_default_notification_channel", "watchfor_escalation_policy",
@@ -50,7 +50,7 @@ func TestProviderSchemaIsValid(t *testing.T) {
 		}
 	}
 	for _, name := range []string{
-		"watchfor_locations", "watchfor_monitor", "watchfor_monitor_types", "watchfor_monitors", "watchfor_notification_channel", "watchfor_notification_channels",
+		"watchfor_home", "watchfor_homes", "watchfor_locations", "watchfor_monitor", "watchfor_monitor_types", "watchfor_monitors", "watchfor_notification_channel", "watchfor_notification_channels",
 		"watchfor_escalation_policies", "watchfor_escalation_policy", "watchfor_member", "watchfor_members",
 		"watchfor_on_call_schedule", "watchfor_on_call_schedules",
 		"watchfor_status_page", "watchfor_status_pages", "watchfor_third_party_service", "watchfor_third_party_services",
@@ -67,7 +67,7 @@ func TestProviderSchemaIsValid(t *testing.T) {
 		}
 	}
 	for _, name := range []string{
-		"watchfor_alert_rule", "watchfor_contact", "watchfor_contact_group", "watchfor_escalation_policy", "watchfor_maintenance_window",
+		"watchfor_alert_rule", "watchfor_contact", "watchfor_contact_group", "watchfor_escalation_policy", "watchfor_home_alerting", "watchfor_home_settings", "watchfor_maintenance_window",
 		"watchfor_http_monitor", "watchfor_notification_channel", "watchfor_on_call_schedule", "watchfor_status_page",
 	} {
 		schema, ok := resp.ListResourceSchemas[name]
