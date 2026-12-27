@@ -37,17 +37,17 @@ func sandboxCalls(t *testing.T, answers map[string][]any) (*Client, *[]string) {
 
 func TestSandboxGroupBodies(t *testing.T) {
 	t.Parallel()
-	group := map[string]any{"id": "g1", "monitor_id": "g1", "name": "Agents", "provider": nil, "paused": true, "size_advice": map[string]any{}, "key": map[string]any{"id": "k1", "key": "once"}}
+	group := map[string]any{"id": "g1", "monitor_id": "g1", "name": "Agents", "provider": nil, "paused": true, "size_advice": map[string]any{}, "key": nil}
 	c, sent := sandboxCalls(t, map[string][]any{
 		"POST /api/v1/sandbox-groups": {group, group},
 		"PATCH " + testGroupPath:      {group, group},
 	})
 	e2b := "e2b"
-	created, err := c.CreateSandboxGroup(t.Context(), SandboxGroupCreate{Name: "Agents", Provider: &e2b}, NewIdempotencyKey())
+	created, err := c.CreateSandboxGroup(t.Context(), SandboxGroupCreate{Name: "Agents", Provider: &e2b, Paused: true}, NewIdempotencyKey())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created.ID != "g1" || created.Provider != nil || created.FirstKey == nil || created.FirstKey.ID != "k1" {
+	if created.ID != "g1" || created.Provider != nil || !created.Paused {
 		t.Errorf("group = %+v", created)
 	}
 	for _, send := range []func() error{
@@ -69,8 +69,8 @@ func TestSandboxGroupBodies(t *testing.T) {
 		}
 	}
 	want := []string{
-		`POST /api/v1/sandbox-groups {"name":"Agents","provider":"e2b"}`,
-		`POST /api/v1/sandbox-groups {"name":"Agents"}`,
+		`POST /api/v1/sandbox-groups {"name":"Agents","provider":"e2b","paused":true,"create_key":false}`,
+		`POST /api/v1/sandbox-groups {"name":"Agents","create_key":false}`,
 		`PATCH ` + testGroupPath + ` {"name":"Runs"}`,
 		`PATCH ` + testGroupPath + ` {"name":"Runs","paused":false}`,
 	}
@@ -85,6 +85,7 @@ func TestSandboxLists(t *testing.T) {
 		"GET /api/v1/sandbox-groups?limit=100":           {map[string]any{"data": []any{map[string]any{"id": "g2"}}, "has_more": true, "next_cursor": "c1"}},
 		"GET /api/v1/sandbox-groups?cursor=c1&limit=100": {map[string]any{"data": []any{map[string]any{"id": "g1"}}, "has_more": false}},
 		"GET " + testKeysPath:                            {map[string]any{"data": []any{map[string]any{"id": "k1", "name": "Backend", "last_used_at": nil}}, "has_more": false}},
+		"GET " + testKeysPath + "/k1":                    {map[string]any{"id": "k1", "name": "Backend", "last_used_at": "2026-12-27T10:00:00.000Z"}},
 	})
 	groups, err := c.ListSandboxGroups(t.Context())
 	if err != nil || len(groups) != 2 || groups[1].ID != "g1" {
@@ -94,7 +95,11 @@ func TestSandboxLists(t *testing.T) {
 	if err != nil || len(keys) != 1 || keys[0].Key != nil {
 		t.Errorf("keys = %+v, %v", keys, err)
 	}
-	if len(*sent) != 3 {
+	key, err := c.GetSandboxKey(t.Context(), "g1", "k1")
+	if err != nil || key.LastUsedAt == nil || key.Key != nil {
+		t.Errorf("key = %+v, %v", key, err)
+	}
+	if len(*sent) != 4 {
 		t.Errorf("sent %q", *sent)
 	}
 }
@@ -145,6 +150,9 @@ func TestSandboxDeletesAreRepeatable(t *testing.T) {
 	if _, err := c.GetSandboxGroup(t.Context(), "g1"); !IsNotFound(err) {
 		t.Errorf("err = %v, want not found", err)
 	}
+	if _, err := c.GetSandboxKey(t.Context(), "g1", "k1"); !IsNotFound(err) {
+		t.Errorf("err = %v, want not found", err)
+	}
 }
 
 // An API without sandboxes answers with the 404 of an unknown path. Nothing
@@ -162,8 +170,9 @@ func TestSandboxesUnavailable(t *testing.T) {
 	_, update := c.UpdateSandboxGroup(ctx, "g1", SandboxGroupUpdate{Name: Value("x")})
 	_, keys := c.ListSandboxKeys(ctx, "g1")
 	_, key := c.CreateSandboxKey(ctx, "g1", "x")
+	_, getKey := c.GetSandboxKey(ctx, "g1", "k1")
 	for what, err := range map[string]error{
-		"list": list, "get": get, "create": create, "update": update, "keys": keys, "create key": key,
+		"list": list, "get": get, "create": create, "update": update, "keys": keys, "create key": key, "get key": getKey,
 		"delete": c.DeleteSandboxGroup(ctx, "g1"), "revoke": c.RevokeSandboxKey(ctx, "g1", "k1"),
 	} {
 		if !errors.Is(err, ErrSandboxesUnavailable) || IsNotFound(err) {

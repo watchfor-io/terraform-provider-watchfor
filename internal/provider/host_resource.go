@@ -136,9 +136,9 @@ func (r *hostResource) ImportState(ctx context.Context, req resource.ImportState
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-// ModifyPlan plans the two computed values that can be null in state, which
-// UseStateForUnknown leaves unknown: the token (null after an import) and
-// the monitor ID. The token is unknown exactly when it will be rotated.
+// ModifyPlan plans the token and the monitor ID from state, null or not: the
+// token is null after an import. It is unknown exactly when it will be
+// rotated.
 func (r *hostResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
 		return

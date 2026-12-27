@@ -6,8 +6,8 @@ description: |-
   A group of sandboxes: one kind of work, such as "Coding agents", with its own keys and alert rules. A sandbox is a machine that lives for minutes, at E2B, Vercel, Modal, Daytona, in Docker, Kubernetes or anywhere else. The agent sandhopper in it reports to the group.
   The sandboxes themselves are not resources: they appear in the group when they report and are never created here. To let them report, the group needs a key: watchfor_sandbox_key sandbox_key.md. See the Sandboxes ../guides/sandboxes.md guide.
   Destroying a group deletes everything in it: its keys, sandboxes, alert rules, incidents and history. Sandboxes that still run are refused from then on.
-  The first key
-  WatchFor makes a key together with every group. The provider revokes that key right after it creates the group and never stores it, so that the working keys of a new group are the watchfor_sandbox_key resources of the configuration and nothing else. The Activity Log of the organization shows both. Keys of an imported group are left alone.
+  Keys
+  In the dashboard a new group comes with a first key. The provider asks for a group without one, so that the working keys of a new group are the watchfor_sandbox_key resources of the configuration and nothing else. Keys of an imported group are left alone.
   Alert rules
   A new group has four default rules, all warnings: Out of Memory, Disk Almost Full, Forgotten Sandbox and Can't Reach an Address. They notify the default contact group. Rules of a group are watchfor_alert_rule alert_rule.md resources with monitor_id set to the monitor_id of the group: with adopt_system_rule = true for a default rule, without it for one of your own. The Sandboxes ../guides/sandboxes.md#alert-rules guide lists the metrics.
 ---
@@ -20,9 +20,9 @@ The sandboxes themselves are not resources: they appear in the group when they r
 
 **Destroying a group deletes everything in it:** its keys, sandboxes, alert rules, incidents and history. Sandboxes that still run are refused from then on.
 
-## The first key
+## Keys
 
-WatchFor makes a key together with every group. The provider revokes that key right after it creates the group and never stores it, so that the working keys of a new group are the `watchfor_sandbox_key` resources of the configuration and nothing else. The Activity Log of the organization shows both. Keys of an imported group are left alone.
+In the dashboard a new group comes with a first key. The provider asks for a group without one, so that the working keys of a new group are the `watchfor_sandbox_key` resources of the configuration and nothing else. Keys of an imported group are left alone.
 
 ## Alert rules
 

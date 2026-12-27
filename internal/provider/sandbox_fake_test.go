@@ -16,9 +16,10 @@ import (
 )
 
 // fakeSandboxes is the part of the API that groups of sandboxes use, with
-// the API's own rules where the provider depends on them: the first key,
-// unique names, at most five working keys, a key that is shown once and not
-// in a replay, and default rules that cannot be deleted.
+// the API's own rules where the provider depends on them: a first key unless
+// it is told not to make one, unique names, at most five working keys, a key
+// that is shown once and not in a replay, and default rules that cannot be
+// deleted.
 type fakeSandboxes struct {
 	mu      sync.Mutex
 	next    int
@@ -29,8 +30,6 @@ type fakeSandboxes struct {
 	unavailable bool
 	// loseAnswers is how many creates are done and then answered with a 502.
 	loseAnswers int
-	// refuse answers a request, "METHOD last-path-element", with a 403.
-	refuse string
 	// rename is what the API makes of every name it is given.
 	rename func(string) string
 	// writes are the requests that change something, as "METHOD path body".
@@ -96,8 +95,6 @@ func (f *fakeSandboxes) serve(r *http.Request, path string, body map[string]any)
 		return http.StatusOK, map[string]any{"object": "plan", "name": "Test", "limits": map[string]any{}, "usage": map[string]any{"monitors": 0}}, nil
 	case path == "/monitors" && r.Method == http.MethodGet:
 		return http.StatusOK, fakeList(nil), nil // a group is not among the monitors
-	case f.refuse == r.Method+" "+parts[len(parts)-1]:
-		return 0, nil, &fakeFailure{http.StatusForbidden, "forbidden", "refused by the test"}
 	case f.unavailable:
 		return 0, nil, noSuchPath
 	case f.replays[idempotencyKey] != nil:
@@ -174,7 +171,7 @@ func (f *fakeSandboxes) nameTaken(name string, except *fakeGroup) *fakeFailure {
 }
 
 func (f *fakeSandboxes) createGroup(body map[string]any, idempotencyKey string) (int, any, *fakeFailure) {
-	if failure := unknownField(body, "name", "provider"); failure != nil {
+	if failure := unknownField(body, "name", "provider", "paused", "create_key"); failure != nil {
 		return 0, nil, failure
 	}
 	name := f.rename(body["name"].(string))
@@ -188,7 +185,7 @@ func (f *fakeSandboxes) createGroup(body map[string]any, idempotencyKey string) 
 	f.next++
 	id := fmt.Sprintf("7d0c2f7e-0000-4000-8000-%012x", f.next)
 	g := &fakeGroup{id: id, body: map[string]any{
-		"object": "sandbox_group", "id": id, "monitor_id": id, "name": name, "provider": provider, "paused": false, "running": 0, "turned_away": 0,
+		"object": "sandbox_group", "id": id, "monitor_id": id, "name": name, "provider": provider, "paused": body["paused"] == true, "running": 0, "turned_away": 0,
 		"last_24_hours":           map[string]any{"started": 0, "finished": 0, "failed": 0, "stopped": 0, "out_of_memory": 0},
 		"open_incidents":          []any{},
 		"report_interval_seconds": 15, "keep_days": 14, "first_report_at": nil, "created_at": "2026-12-27T08:00:00.000Z",
@@ -206,10 +203,12 @@ func (f *fakeSandboxes) createGroup(body map[string]any, idempotencyKey string) 
 	f.groups = append(f.groups, g)
 
 	answer := maps.Clone(g.body)
-	key := f.newKey(g, "First key")
-	answer["key"], answer["setup"] = key, []any{map[string]any{"label": "Shell", "language": "bash", "code": "…"}}
+	answer["key"], answer["setup"] = nil, []any{map[string]any{"label": "Shell", "language": "bash", "code": "…"}}
 	replay := maps.Clone(answer)
-	replay["key"] = withoutKey(key)
+	if body["create_key"] != false {
+		key := f.newKey(g, "First key")
+		answer["key"], replay["key"] = key, withoutKey(key)
+	}
 	f.replays[idempotencyKey] = replay
 	return http.StatusCreated, answer, nil
 }
@@ -277,6 +276,13 @@ func (f *fakeSandboxes) serveKeys(method string, g *fakeGroup, rest []string, bo
 		answer := f.newKey(g, f.rename(body["name"].(string)))
 		f.replays[idempotencyKey] = withoutKey(answer)
 		return http.StatusCreated, answer, nil
+	case len(rest) == 1 && method == http.MethodGet:
+		for _, k := range g.keys {
+			if k["id"] == rest[0] {
+				return http.StatusOK, k, nil
+			}
+		}
+		return 0, nil, &fakeFailure{http.StatusNotFound, "not_found", "Key not found"}
 	case len(rest) == 1 && method == http.MethodDelete:
 		before := len(g.keys)
 		g.keys = slices.DeleteFunc(g.keys, func(k map[string]any) bool { return k["id"] == rest[0] })
