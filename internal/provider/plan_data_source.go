@@ -26,9 +26,10 @@ func newPlanDataSource() datasource.DataSource {
 }
 
 type planModel struct {
-	Name   types.String `tfsdk:"name"`
-	Limits types.Object `tfsdk:"limits"`
-	Usage  types.Object `tfsdk:"usage"`
+	Name    types.String `tfsdk:"name"`
+	Limits  types.Object `tfsdk:"limits"`
+	Usage   types.Object `tfsdk:"usage"`
+	AIAgent types.Object `tfsdk:"ai_agent"`
 }
 
 // planFieldKind is the type of a field of `limits` or `usage`.
@@ -64,6 +65,7 @@ var planLimits = []planField{
 	{"max_on_call_schedules", planNumber, "On-call schedules."},
 	{"max_regions", planNumber, "Regions one monitor may be checked from."},
 	{"max_locations", planNumber, "Locations one monitor may be checked from."},
+	{"allow_city_selection", planFlag, "Whether a monitor may be checked from single cities. If not, it is checked from every location of each region it uses."},
 	{"max_parallel_monitors", planNumber, "Monitors with the `parallel` scheduling strategy."},
 	{"allowed_strategies", planStringSet, "Values of a monitor's `scheduling_strategy` the plan allows."},
 	{"allow_postmortems", planFlag, "Whether post-mortems are part of the plan."},
@@ -83,6 +85,12 @@ var planLimits = []planField{
 	{"allow_integrity_script_content", planFlag, "Whether `integrity` monitors may hash external scripts."},
 	{"max_ports_per_monitor", planNumber, "Ports one `ports` monitor may check. 0 means the plan has no `ports` monitors."},
 	{"max_seo_pages_per_monitor", planNumber, "Pages one `seo` monitor may check. 0 means the plan has no `seo` monitors."},
+	{"max_homes", planNumber, "Homes (Home Assistant installs), extra homes included."},
+	{"home_alive_seconds", planNumber, "How often Home Assistant reports that it is alive, in seconds."},
+	{"max_sandbox_groups", planNumber, "Groups of sandboxes."},
+	{"max_running_sandboxes", planNumber, "Sandboxes that are watched at the same time in the whole organization."},
+	{"sandbox_report_interval_seconds", planNumber, "Seconds between two reports of one sandbox."},
+	{"sandbox_keep_days", planNumber, "Days a finished sandbox stays in the list."},
 }
 
 var planUsage = []planField{
@@ -97,6 +105,15 @@ var planUsage = []planField{
 	{"on_call_schedules", planNumber, "On-call schedules."},
 	{"browser_checks", planNumber, "Monitors of the type `playwright`."},
 	{"browser_check_runs_per_month", planNumber, "Scheduled browser-check runs in 30 days, projected from the active checks."},
+	{"homes", planNumber, "Homes that hold a place, against `limits.max_homes`."},
+	{"sandbox_groups", planNumber, "Groups of sandboxes, paused ones too, against `limits.max_sandbox_groups`."},
+	{"running_sandboxes", planNumber, "Sandboxes that run now, against `limits.max_running_sandboxes`."},
+}
+
+var planAgent = []planField{
+	{"enabled", planFlag, "Whether the AI Agent is switched on for the organization."},
+	{"credits_left", planNumber, "Credits the organization has now. They never expire."},
+	{"plan_credits", planNumber, "Credits the plan brings, once: not a monthly amount."},
 }
 
 func (k planFieldKind) attrType() attr.Type {
@@ -161,6 +178,11 @@ func (d *planDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 				MarkdownDescription: "What the organization uses now.",
 				Attributes:          planAttributes(planUsage),
 			},
+			"ai_agent": schema.SingleNestedAttribute{
+				Computed:            true,
+				MarkdownDescription: "The AI Agent in the dashboard and the app.",
+				Attributes:          planAttributes(planAgent),
+			},
 		},
 	}
 }
@@ -176,9 +198,10 @@ func (d *planDataSource) Read(ctx context.Context, _ datasource.ReadRequest, res
 		return
 	}
 	model := planModel{
-		Name:   types.StringValue(plan.Name),
-		Limits: types.ObjectNull(planAttrTypes(planLimits)),
-		Usage:  planObject(planUsage, plan.Usage),
+		Name:    types.StringValue(plan.Name),
+		Limits:  types.ObjectNull(planAttrTypes(planLimits)),
+		Usage:   planObject(planUsage, plan.Usage),
+		AIAgent: planObject(planAgent, plan.AIAgent),
 	}
 	if plan.Limits != nil {
 		model.Limits = planObject(planLimits, plan.Limits)

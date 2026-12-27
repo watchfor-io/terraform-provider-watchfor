@@ -58,15 +58,27 @@ output "plan" {
 
 ### Read-Only
 
+- `ai_agent` (Attributes) The AI Agent in the dashboard and the app. (see [below for nested schema](#nestedatt--ai_agent))
 - `limits` (Attributes) The limits of the plan. -1 = unlimited, 0 = not included. Null when the organization has no plan record. (see [below for nested schema](#nestedatt--limits))
 - `name` (String) Name of the plan, e.g. `Free`, `Pro`, `Business`.
 - `usage` (Attributes) What the organization uses now. (see [below for nested schema](#nestedatt--usage))
+
+<a id="nestedatt--ai_agent"></a>
+### Nested Schema for `ai_agent`
+
+Read-Only:
+
+- `credits_left` (Number) Credits the organization has now. They never expire.
+- `enabled` (Boolean) Whether the AI Agent is switched on for the organization.
+- `plan_credits` (Number) Credits the plan brings, once: not a monthly amount.
+
 
 <a id="nestedatt--limits"></a>
 ### Nested Schema for `limits`
 
 Read-Only:
 
+- `allow_city_selection` (Boolean) Whether a monitor may be checked from single cities. If not, it is checked from every location of each region it uses.
 - `allow_incident_comments` (Boolean) Whether incident comments are part of the plan.
 - `allow_integrity_script_content` (Boolean) Whether `integrity` monitors may hash external scripts.
 - `allow_postmortems` (Boolean) Whether post-mortems are part of the plan.
@@ -74,10 +86,12 @@ Read-Only:
 - `allow_ssl_grade` (Boolean) Whether `ssl` monitors may track the TLS grade.
 - `allowed_strategies` (Set of String) Values of a monitor's `scheduling_strategy` the plan allows.
 - `api_requests_per_minute` (Number) Requests per minute of one API key. 0 means the plan has no API access.
+- `home_alive_seconds` (Number) How often Home Assistant reports that it is alive, in seconds.
 - `max_browser_check_runs_per_month` (Number) Scheduled browser-check runs in 30 days, projected from interval and locations.
 - `max_browser_checks` (Number) Monitors of the type `playwright` (browser checks).
 - `max_contact_groups` (Number) Contact groups.
 - `max_contacts` (Number) Contacts.
+- `max_homes` (Number) Homes (Home Assistant installs), extra homes included.
 - `max_hosts` (Number) Hosts (servers with the WatchFor agent).
 - `max_integrity_browser_monitors` (Number) `integrity` monitors in browser mode.
 - `max_integrity_pages_per_monitor` (Number) Pages one `integrity` monitor may watch.
@@ -92,12 +106,16 @@ Read-Only:
 - `max_playwright_timeout_seconds` (Number) Longest run of one browser check, in seconds.
 - `max_ports_per_monitor` (Number) Ports one `ports` monitor may check. 0 means the plan has no `ports` monitors.
 - `max_regions` (Number) Regions one monitor may be checked from.
+- `max_running_sandboxes` (Number) Sandboxes that are watched at the same time in the whole organization.
+- `max_sandbox_groups` (Number) Groups of sandboxes.
 - `max_seo_pages_per_monitor` (Number) Pages one `seo` monitor may check. 0 means the plan has no `seo` monitors.
 - `max_status_pages` (Number) Status pages.
 - `min_interval_seconds` (Number) Shortest check interval, in seconds.
 - `min_interval_seconds_by_type` (Map of Number) Shortest check interval per monitor type, in seconds.
 - `playwright_test_runs_per_hour` (Number) Test runs of browser-check scripts per organization per hour.
 - `run_now_per_hour` (Number) On-demand checks per monitor per hour.
+- `sandbox_keep_days` (Number) Days a finished sandbox stays in the list.
+- `sandbox_report_interval_seconds` (Number) Seconds between two reports of one sandbox.
 
 
 <a id="nestedatt--usage"></a>
@@ -109,10 +127,13 @@ Read-Only:
 - `browser_checks` (Number) Monitors of the type `playwright`.
 - `contact_groups` (Number) Contact groups.
 - `contacts` (Number) Contacts.
+- `homes` (Number) Homes that hold a place, against `limits.max_homes`.
 - `hosts` (Number) Hosts that have not been removed.
 - `maintenance_windows` (Number) Maintenance windows that are upcoming or running.
 - `members` (Number) Members of the organization.
 - `monitors` (Number) Monitors of all types, against `limits.max_monitors`.
 - `monitors_by_type` (Map of Number) Monitors per type, against `limits.max_monitors_by_type`. A type without monitors is not in the map.
 - `on_call_schedules` (Number) On-call schedules.
+- `running_sandboxes` (Number) Sandboxes that run now, against `limits.max_running_sandboxes`.
+- `sandbox_groups` (Number) Groups of sandboxes, paused ones too, against `limits.max_sandbox_groups`.
 - `status_pages` (Number) Status pages.

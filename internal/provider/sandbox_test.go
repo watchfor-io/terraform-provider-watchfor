@@ -248,11 +248,10 @@ func TestSandboxGroupLifecycle(t *testing.T) {
 	s := newSession(t, url)
 	null := tftypes.NewValue(tftypes.String, nil)
 
-	// The smallest group. Its first key is revoked at once.
+	// The smallest group, without a first key.
 	state := s.mustApply(groupType, nil, values{"name": text("Coding agents")})
 	id := str(t, state["id"])
-	keys := "/sandbox-groups/" + id + "/keys"
-	f.expectWrites(t, `POST /sandbox-groups {"name":"Coding agents"}`, `DELETE `+keys+`/k00000000006`)
+	f.expectWrites(t, `POST /sandbox-groups {"name":"Coding agents","create_key":false}`)
 	s.expect(state, values{"sandbox_provider": text("other"), "paused": flag(false), "monitor_id": text(id)})
 	if n := len(f.groups[0].keys); n != 0 {
 		t.Errorf("the new group has %d working keys, want none", n)
@@ -281,8 +280,7 @@ func TestSandboxGroupLifecycle(t *testing.T) {
 	}
 	state = res.state
 	second := str(t, state["id"])
-	f.expectWrites(t, `DELETE /sandbox-groups/`+id, `POST /sandbox-groups {"name":"Agents","provider":"e2b"}`,
-		`DELETE /sandbox-groups/`+second+`/keys/k00000000012`, `PATCH /sandbox-groups/`+second+` {"paused":true}`)
+	f.expectWrites(t, `DELETE /sandbox-groups/`+id, `POST /sandbox-groups {"name":"Agents","provider":"e2b","paused":true,"create_key":false}`)
 	s.expect(state, values{"sandbox_provider": text("e2b"), "paused": flag(true)})
 
 	// A group the API knows no provider of: a rename must not replace it.
@@ -321,21 +319,6 @@ func TestSandboxGroupFailures(t *testing.T) {
 	other := s.mustApply(groupType, nil, values{"name": text("Jobs")})
 	expectMessage(t, s.apply(groupType, other, values{"name": text("agents")}), true, "refused to rename the group")
 
-	// Pausing the new group fails: it is kept, as it is.
-	f.refuse = "PATCH " + "7d0c2f7e-0000-4000-8000-00000000000d"
-	res := s.apply(groupType, nil, values{"name": text("Paused"), "paused": flag(true)})
-	expectMessage(t, res, true, "Could not pause the new group", "refused by the test")
-	s.expect(res.state, values{"id": text("7d0c2f7e-0000-4000-8000-00000000000d"), "paused": flag(false)})
-
-	// The first key cannot be revoked: a warning that says which one.
-	f.refuse = "DELETE k00000000024"
-	res = s.apply(groupType, nil, values{"name": text("Keys")})
-	expectMessage(t, res, false, "first key of the new group still works", "ID k00000000024")
-	if res.state == nil {
-		t.Error("the group is not in the state")
-	}
-	f.refuse = ""
-
 	// The answer to the create was lost: the repeat finds the same group.
 	f.loseAnswers = 1
 	groups := len(f.groups)
@@ -348,7 +331,7 @@ func TestSandboxGroupFailures(t *testing.T) {
 	// update the state has what is stored.
 	f.rename = strings.ToUpper
 	groups = len(f.groups)
-	res = s.apply(groupType, nil, values{"name": text("Loud")})
+	res := s.apply(groupType, nil, values{"name": text("Loud")})
 	expectMessage(t, res, true, `configured "Loud", the API stored "LOUD"`, "was not created")
 	if len(f.groups) != groups || res.state != nil {
 		t.Errorf("the group was left behind; state %v", res.state)

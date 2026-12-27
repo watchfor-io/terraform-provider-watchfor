@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org) in terms of your configuration and state: a major version is needed to remove or rename an attribute, to change an import ID or a default. Entries are written by hand, newest first.
 
+## 0.4.0 (2026-12-27)
+
+ENHANCEMENTS:
+
+* `watchfor_plan`: the limits and usage of homes (`max_homes`, `home_alive_seconds`, `usage.homes`) and sandboxes (`max_sandbox_groups`, `max_running_sandboxes`, `sandbox_report_interval_seconds`, `sandbox_keep_days`, `usage.sandbox_groups`, `usage.running_sandboxes`), `allow_city_selection`, and `ai_agent` with the credits left.
+* `watchfor_sandbox_group`: a new group is made without a first key, and paused from the start when `paused = true`. Until now the first key worked for a moment before the provider revoked it, and a paused group accepted reports for a moment.
+* `watchfor_sandbox_key`: a refresh reads one key instead of the list of the group's keys.
+
 ## 0.3.0 (2026-12-27)
 
 Sandboxes: groups of sandboxes, their keys and their alert rules as code. The sandboxes themselves appear when they report and are not managed.

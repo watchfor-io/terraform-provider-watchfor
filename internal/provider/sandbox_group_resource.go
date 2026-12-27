@@ -7,7 +7,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -60,10 +59,10 @@ func (r *sandboxGroupResource) Schema(_ context.Context, _ resource.SchemaReques
 			"The sandboxes themselves are not resources: they appear in the group when they report and are never created here. " +
 			"To let them report, the group needs a key: [`watchfor_sandbox_key`](sandbox_key.md). See the [Sandboxes](../guides/sandboxes.md) guide.\n\n" +
 			"**Destroying a group deletes everything in it:** its keys, sandboxes, alert rules, incidents and history. Sandboxes that still run are refused from then on.\n\n" +
-			"## The first key\n\n" +
-			"WatchFor makes a key together with every group. The provider revokes that key right after it creates the group and never stores it, " +
+			"## Keys\n\n" +
+			"In the dashboard a new group comes with a first key. The provider asks for a group without one, " +
 			"so that the working keys of a new group are the `watchfor_sandbox_key` resources of the configuration and nothing else. " +
-			"The Activity Log of the organization shows both. Keys of an imported group are left alone.\n\n" +
+			"Keys of an imported group are left alone.\n\n" +
 			"## Alert rules\n\n" +
 			"A new group has four default rules, all warnings: *Out of Memory*, *Disk Almost Full*, *Forgotten Sandbox* and *Can't Reach an Address*. They notify the default contact group. " +
 			"Rules of a group are [`watchfor_alert_rule`](alert_rule.md) resources with `monitor_id` set to the `monitor_id` of the group: " +
@@ -136,7 +135,8 @@ func (r *sandboxGroupResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	body := client.SandboxGroupCreate{Name: plan.Name.ValueString()}
+	// Without a first key: it would work, and nobody would have it.
+	body := client.SandboxGroupCreate{Name: plan.Name.ValueString(), Paused: plan.Paused.ValueBool(), CreateKey: false}
 	if known(plan.SandboxProvider) {
 		body.Provider = plan.SandboxProvider.ValueStringPointer()
 	}
@@ -148,20 +148,6 @@ func (r *sandboxGroupResource) Create(ctx context.Context, req resource.CreateRe
 		}
 		addAPIError(&resp.Diagnostics, "create the group of sandboxes", err)
 		return
-	}
-	r.revokeFirstKey(ctx, group, &resp.Diagnostics)
-
-	// The API creates every group running.
-	if plan.Paused.ValueBool() {
-		paused, err := r.client.UpdateSandboxGroup(ctx, group.ID, client.SandboxGroupUpdate{Paused: client.Value(true)})
-		if err != nil {
-			// It exists; keep it in state (tainted) rather than orphan it.
-			partial := sandboxGroupFromAPI(plan, group)
-			resp.Diagnostics.Append(resp.State.Set(ctx, &partial)...)
-			addAPIError(&resp.Diagnostics, "pause the new group of sandboxes "+group.ID, err)
-			return
-		}
-		group = paused
 	}
 
 	state := sandboxGroupApplied(plan, group)
@@ -177,23 +163,6 @@ func (r *sandboxGroupResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
-}
-
-// revokeFirstKey revokes the key the API made together with the group. The
-// provider does not store it, so nobody has it, and it would take one of
-// the few places for keys. The group is complete without this: a failure is
-// a warning.
-func (r *sandboxGroupResource) revokeFirstKey(ctx context.Context, group *client.SandboxGroup, diags *diag.Diagnostics) {
-	key := group.FirstKey
-	if key == nil || key.ID == "" {
-		return
-	}
-	if err := r.client.RevokeSandboxKey(ctx, group.ID, key.ID); err != nil {
-		diags.AddWarning("The first key of the new group still works", fmt.Sprintf(
-			"WatchFor makes a key together with every group. The provider could not revoke the one of group %s: %s\n\n"+
-				"Nobody has this key, but it takes one of the places for working keys. Revoke %s (ID %s) on the Settings tab of the group in the dashboard.",
-			group.ID, describeAPIError(err), quoted(key.Name), key.ID))
-	}
 }
 
 // conflictDetail explains a 409 on create and, when the group can be found,

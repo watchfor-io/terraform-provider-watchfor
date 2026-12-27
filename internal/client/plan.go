@@ -12,9 +12,10 @@ import (
 // A limit of -1 means unlimited, 0 means the plan does not include the
 // feature. Limits is nil when the organization has no plan record.
 type Plan struct {
-	Name   string         `json:"name"`
-	Limits map[string]any `json:"limits"`
-	Usage  map[string]any `json:"usage"`
+	Name    string         `json:"name"`
+	Limits  map[string]any `json:"limits"`
+	Usage   map[string]any `json:"usage"`
+	AIAgent map[string]any `json:"ai_agent"`
 }
 
 // GetPlan reads the organization's plan (GET /plan).

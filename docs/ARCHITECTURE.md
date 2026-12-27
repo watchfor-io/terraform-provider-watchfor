@@ -181,7 +181,7 @@ Two smaller changes came with it:
 | is set by the server only | `Computed` (+ `UseStateForUnknown` if it never changes) |
 | cannot be changed by the API | `RequiresReplace` |
 
-`UseStateForUnknown` does nothing for a null state value. If a computed attribute can be null (`ping_url` of a non-heartbeat monitor), set it from state in `ModifyPlan`.
+`UseStateForUnknown` keeps a null state value too: the plan then says null, and an apply that returns a value fails. For a computed attribute that is null now and can get a value from an update, use `UseNonNullStateForUnknown`, or decide in `ModifyPlan` when it is unknown (`token` of a host).
 
 ### Validation
 

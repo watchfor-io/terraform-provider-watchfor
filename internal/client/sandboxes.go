@@ -40,10 +40,6 @@ type SandboxGroup struct {
 
 	CreatedAt    string `json:"created_at"`
 	DashboardURL string `json:"dashboard_url"`
-
-	// FirstKey is the key the API makes together with a group. It is in the
-	// answer of CreateSandboxGroup only.
-	FirstKey *SandboxKey `json:"key"`
 }
 
 // SandboxDay counts the sandboxes of a group over the last 24 hours.
@@ -63,10 +59,14 @@ type SandboxIncident struct {
 }
 
 // SandboxGroupCreate is the body of POST /sandbox-groups. Without a
-// provider the API stores "other". A group cannot be created paused.
+// provider the API stores "other".
 type SandboxGroupCreate struct {
 	Name     string  `json:"name"`
 	Provider *string `json:"provider,omitempty"`
+	Paused   bool    `json:"paused,omitempty"`
+	// CreateKey false makes the group without a first key. It is always
+	// sent: left out, the API makes one.
+	CreateKey bool `json:"create_key"`
 }
 
 // SandboxGroupUpdate is the body of PATCH /sandbox-groups/{id}. Zero fields
@@ -160,11 +160,19 @@ func (c *Client) DeleteSandboxGroup(ctx context.Context, id string) error {
 }
 
 // ListSandboxKeys returns the working keys of a group, oldest first, without
-// the keys themselves. The API returns this list whole and has no request
-// that reads one key.
+// the keys themselves. The API returns this list whole.
 func (c *Client) ListSandboxKeys(ctx context.Context, groupID string) ([]SandboxKey, error) {
 	keys, err := listUnpaged[SandboxKey](ctx, c, sandboxKeysPath(groupID))
 	return keys, sandboxesError(err)
+}
+
+// GetSandboxKey reads one working key, without the key itself. A key that
+// was revoked, or whose group is gone, is a 404.
+func (c *Client) GetSandboxKey(ctx context.Context, groupID, keyID string) (*SandboxKey, error) {
+	return sandboxesRequest[SandboxKey](ctx, c, request{
+		method: http.MethodGet,
+		path:   sandboxKeysPath(groupID) + "/" + url.PathEscape(keyID),
+	})
 }
 
 // CreateSandboxKey makes a key for a group and returns it with the key

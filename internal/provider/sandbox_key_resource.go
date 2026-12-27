@@ -176,23 +176,17 @@ func (r *sandboxKeyResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 	groupID := state.GroupID.ValueString()
-	keys, err := r.client.ListSandboxKeys(ctx, groupID)
+	key, err := r.client.GetSandboxKey(ctx, groupID, state.ID.ValueString())
 	if client.IsNotFound(err) {
-		resp.State.RemoveResource(ctx) // the group is gone, and its keys with it
+		resp.State.RemoveResource(ctx) // revoked outside Terraform, or gone with its group
 		return
 	}
 	if err != nil {
-		addAPIError(&resp.Diagnostics, "read the keys of group of sandboxes "+groupID, err)
+		addAPIError(&resp.Diagnostics, "read key "+state.ID.ValueString()+" of group of sandboxes "+groupID, err)
 		return
 	}
-	for i := range keys {
-		if keys[i].ID == state.ID.ValueString() {
-			refreshed := sandboxKeyFromAPI(state, &keys[i])
-			resp.Diagnostics.Append(resp.State.Set(ctx, &refreshed)...)
-			return
-		}
-	}
-	resp.State.RemoveResource(ctx) // revoked outside Terraform
+	refreshed := sandboxKeyFromAPI(state, key)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &refreshed)...)
 }
 
 // Update is never called: every argument replaces the key.
