@@ -18,6 +18,7 @@ The WatchFor provider manages [WatchFor](https://watchfor.io) uptime and infrast
 - [`watchfor_variable`](resources/variable.md) — organization variables and secrets that checks read by name.
 - [`watchfor_host`](resources/host.md) — servers that run the WatchFor agent, with the agent's token.
 - [`watchfor_home_settings`](resources/home_settings.md) and [`watchfor_home_alerting`](resources/home_alerting.md) — the settings of a Home Assistant home, and who is told about what in it. The home itself is registered by Home Assistant. See [Homes](guides/homes.md).
+- [`watchfor_sandbox_group`](resources/sandbox_group.md) and [`watchfor_sandbox_key`](resources/sandbox_key.md) — groups of short-lived sandboxes that report from inside, and the keys that let them report. The sandboxes appear by themselves. See [Sandboxes](guides/sandboxes.md).
 - [`watchfor_report_schedule`](resources/report_schedule.md) — who gets the weekly and the monthly report.
 - [`watchfor_locations`](data-sources/locations.md) — the probe locations monitors run from.
 - [`watchfor_monitor`](data-sources/monitor.md) (data source) — one monitor with its status and full config; [`watchfor_monitors`](data-sources/monitors.md) — the monitors of a type, a tag or a name prefix. Both find monitors of every type and say which type each is.
@@ -26,8 +27,9 @@ The WatchFor provider manages [WatchFor](https://watchfor.io) uptime and infrast
 - [`watchfor_contact_group`](data-sources/contact_group.md), [`watchfor_contact_groups`](data-sources/contact_groups.md), [`watchfor_hosts`](data-sources/hosts.md), [`watchfor_organization`](data-sources/organization.md) and [`watchfor_plan`](data-sources/plan.md) — what exists in the organization, and the limits of its plan.
 - [`watchfor_member`](data-sources/member.md), [`watchfor_members`](data-sources/members.md), [`watchfor_on_call_schedule`](data-sources/on_call_schedule.md), [`watchfor_on_call_schedules`](data-sources/on_call_schedules.md), [`watchfor_escalation_policy`](data-sources/escalation_policy.md) and [`watchfor_escalation_policies`](data-sources/escalation_policies.md) (data sources) — the people of the organization, and who is on call right now.
 - [`watchfor_home`](data-sources/home.md) and [`watchfor_homes`](data-sources/homes.md) (data sources) — one Home Assistant home with its checks, or all homes.
+- [`watchfor_sandbox_group`](data-sources/sandbox_group.md) and [`watchfor_sandbox_groups`](data-sources/sandbox_groups.md) (data sources) — one group of sandboxes with its keys and what its sandboxes report, or all groups.
 - Actions (Terraform 1.14 and later): [`watchfor_check_now`](actions/check_now.md) runs a check now and can fail the apply when the target is unreachable; [`watchfor_pause_monitors`](actions/pause_monitors.md) and [`watchfor_resume_monitors`](actions/resume_monitors.md) pause and resume monitors by ID or tag; [`watchfor_complete_maintenance_window`](actions/complete_maintenance_window.md) ends a running window; [`watchfor_send_test_notification`](actions/send_test_notification.md) sends a test through a channel and fails the apply when it is not delivered. See [Actions](guides/actions.md).
-- List resources (Terraform 1.14 and later, `terraform query`) for the monitors of each type, alert rules, notification channels, contacts, contact groups, maintenance windows, status pages, on-call schedules, escalation policies and homes: find what an organization already has and generate its configuration. See [Adopting existing WatchFor objects](guides/adopting-existing-objects.md).
+- List resources (Terraform 1.14 and later, `terraform query`) for the monitors of each type, alert rules, notification channels, contacts, contact groups, maintenance windows, status pages, on-call schedules, escalation policies, homes and groups of sandboxes: find what an organization already has and generate its configuration. See [Adopting existing WatchFor objects](guides/adopting-existing-objects.md).
 - [`watchfor_status_page`](resources/status_page.md), [`watchfor_status_page_component`](resources/status_page_component.md) and [`watchfor_status_page_component_order`](resources/status_page_component_order.md) — a status page built from monitors, by ID or by tag, and from the status pages of the services you depend on, with its components in order.
 - [`watchfor_status_page_announcement`](resources/status_page_announcement.md) — a notice on a status page that follows a change you roll out.
 - [`watchfor_status_page`](data-sources/status_page.md) (data source) and [`watchfor_status_pages`](data-sources/status_pages.md) — existing status pages, by ID or slug.
@@ -113,6 +115,7 @@ An attribute set in the configuration wins over its environment variable.
 - [On-call](guides/on-call.md) — page a person: members, schedules, escalation policies.
 - [A status page as code](guides/status-page.md)
 - [Homes](guides/homes.md) — Home Assistant homes: what Terraform manages, one set of rules for many homes.
+- [Sandboxes](guides/sandboxes.md) — groups of sandboxes: where the key belongs, and their alert rules.
 - [Actions](guides/actions.md) — checks, pauses and maintenance on demand, and when to use an action instead of an attribute.
 - [State and secrets](guides/state-and-secrets.md)
 - [Importing existing objects](guides/importing.md) — import IDs and identities.

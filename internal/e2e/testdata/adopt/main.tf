@@ -61,6 +61,12 @@ resource "watchfor_maintenance_window" "upgrade" {
   monitor_ids      = [watchfor_http_monitor.site.id]
 }
 
+resource "watchfor_sandbox_group" "agents" {
+  name             = "${var.name_prefix}agents"
+  sandbox_provider = "docker"
+  paused           = true
+}
+
 resource "watchfor_status_page" "public" {
   name = "${var.name_prefix}status"
   slug = lower(replace("${var.name_prefix}status", "_", "-"))
@@ -98,6 +104,7 @@ output "ids" {
     contact_group      = watchfor_contact_group.team.id
     channel            = tostring(watchfor_notification_channel.pager.id)
     maintenance_window = watchfor_maintenance_window.upgrade.id
+    sandbox_group      = watchfor_sandbox_group.agents.id
     status_page        = watchfor_status_page.public.id
     schedule           = tostring(watchfor_on_call_schedule.primary.id)
     policy             = tostring(watchfor_escalation_policy.critical.id)

@@ -24,6 +24,8 @@ func resources() []func() resource.Resource {
 		identified(newOnCallOverrideResource, onCallOverrideIdentity),                          // watchfor_on_call_override
 		identified(newOnCallScheduleResource, byIntegerID("on-call schedule")),                 // watchfor_on_call_schedule
 		identified(newReportScheduleResource, reportScheduleIdentity),                          // watchfor_report_schedule
+		identified(newSandboxGroupResource, byID("group of sandboxes")),                        // watchfor_sandbox_group
+		identified(newSandboxKeyResource, sandboxKeyIdentity),                                  // watchfor_sandbox_key
 		identified(newStatusPageResource, byID("status page")),                                 // watchfor_status_page
 		identified(newStatusPageAnnouncementResource, statusPageChildIdentity("announcement")), // watchfor_status_page_announcement
 		identified(newStatusPageComponentResource, statusPageChildIdentity("component")),       // watchfor_status_page_component
@@ -54,6 +56,10 @@ var (
 	}}
 	homeIdentity = identitySpec{parts: []identityPart{
 		idPart("home_id", "ID of the home (UUID)."),
+	}}
+	sandboxKeyIdentity = identitySpec{parts: []identityPart{
+		idPart("group_id", "ID of the group of sandboxes the key belongs to (UUID)."),
+		idPart("id", "ID of the key: 12 letters and digits."),
 	}}
 	variableIdentity = identitySpec{parts: []identityPart{
 		idPart("name", "Name of the variable."),

@@ -357,7 +357,8 @@ func hasActions(t *testing.T) bool {
 //   - An example that moves a default of the organization: every monitor or
 //     channel another example creates meanwhile would get that default, and
 //     hold on to it when this example is destroyed.
-//   - An example with a home: a plan has room for a few homes only.
+//   - An example with a home or a group of sandboxes: a plan has room for a
+//     few of each only.
 func runsAlone(t *testing.T, files []string) bool {
 	t.Helper()
 	for _, file := range files {
@@ -366,6 +367,7 @@ func runsAlone(t *testing.T, files []string) bool {
 			t.Fatal(err)
 		}
 		if strings.Contains(string(content), `resource "watchfor_on_call_schedule"`) || strings.Contains(string(content), `resource "watchfor_default_`) ||
+			strings.Contains(string(content), `resource "watchfor_sandbox_group"`) ||
 			homeByName.Match(content) || homesByPrefix.Match(content) {
 			return true
 		}

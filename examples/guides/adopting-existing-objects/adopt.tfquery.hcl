@@ -60,6 +60,14 @@ list "watchfor_maintenance_window" "shop" {
   }
 }
 
+list "watchfor_sandbox_group" "shop" {
+  provider = watchfor
+
+  config {
+    name_prefix = "shop-"
+  }
+}
+
 list "watchfor_status_page" "shop" {
   provider = watchfor
 

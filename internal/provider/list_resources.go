@@ -49,6 +49,7 @@ func listResources() []func() list.ListResource {
 		listable(newMaintenanceWindowResource, byID("maintenance window"), maintenanceWindowLister),     // watchfor_maintenance_window
 		listable(newNotificationChannelResource, byIntegerID("notification channel"), channelLister),    // watchfor_notification_channel
 		listable(newOnCallScheduleResource, byIntegerID("on-call schedule"), onCallScheduleLister),      // watchfor_on_call_schedule
+		listable(newSandboxGroupResource, byID("group of sandboxes"), sandboxGroupLister),               // watchfor_sandbox_group
 		listable(newStatusPageResource, byID("status page"), statusPageLister),                          // watchfor_status_page
 	}
 	for _, spec := range monitorSpecs() {
@@ -491,6 +492,31 @@ var maintenanceWindowLister = lister{
 		for _, w := range windows {
 			if hasPrefix(w.Name, f.NamePrefix) {
 				out = append(out, listedObject{parts: stringParts(w.ID), display: w.Name})
+			}
+		}
+		return out, diags
+	},
+}
+
+// Groups of sandboxes.
+
+var sandboxGroupLister = lister{
+	description: "Finds the groups of sandboxes of the organization. Their keys (`watchfor_sandbox_key`) cannot be read back and are not listed.",
+	filters:     map[string]listschema.Attribute{"name_prefix": namePrefixFilter()},
+	list: func(ctx context.Context, c *client.Client, config tfsdk.Config) ([]listedObject, diag.Diagnostics) {
+		f, diags := listFilters[namePrefixListFilters](ctx, config)
+		if diags.HasError() {
+			return nil, diags
+		}
+		groups, err := c.ListSandboxGroups(ctx)
+		if err != nil {
+			listError(&diags, "groups of sandboxes", err)
+			return nil, diags
+		}
+		var out []listedObject
+		for _, g := range groups {
+			if hasPrefix(g.Name, f.NamePrefix) {
+				out = append(out, listedObject{parts: stringParts(g.ID), display: g.Name})
 			}
 		}
 		return out, diags
