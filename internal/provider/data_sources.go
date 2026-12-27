@@ -26,6 +26,8 @@ func dataSources() []func() datasource.DataSource {
 		newOnCallSchedulesDataSource,      // watchfor_on_call_schedules
 		newOrganizationDataSource,         // watchfor_organization
 		newPlanDataSource,                 // watchfor_plan
+		newSandboxGroupDataSource,         // watchfor_sandbox_group
+		newSandboxGroupsDataSource,        // watchfor_sandbox_groups
 		newStatusPageDataSource,           // watchfor_status_page
 		newStatusPagesDataSource,          // watchfor_status_pages
 		newThirdPartyServiceDataSource,    // watchfor_third_party_service

@@ -28,6 +28,7 @@ Terraform keeps a copy of every managed object in its state. This page says what
 | A credential of a notification channel (`webhook_url`, `token`, `api_key`, …) | As for monitors: not with `<name>_wo`, sensitive in the state with the plain attribute. Never read from the API. |
 | `url` of a webhook channel, `server_url` of an ntfy or gotify channel | What you wrote. The API masks these addresses on read; the provider keeps your value. |
 | `token` of a `watchfor_host` | Yes, marked sensitive. The API returns the agent's token once and cannot return it again. |
+| `key` of a `watchfor_sandbox_key` | Yes, marked sensitive. The API returns the key once and cannot return it again. |
 | `value` of a `watchfor_variable` | Yes, marked sensitive. A secret given as `value_wo` is not stored. |
 | The provider's `api_key` | Not in state. Sensitive in the configuration; best given as `WATCHFOR_API_KEY`. |
 

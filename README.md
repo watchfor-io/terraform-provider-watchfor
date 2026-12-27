@@ -11,6 +11,7 @@ Manage [WatchFor](https://watchfor.io) uptime and infrastructure monitoring as c
 - **`watchfor_variable`** — organization variables and secrets that checks read by name.
 - **`watchfor_host`** — servers that run the WatchFor agent, with the agent's token.
 - **`watchfor_home_settings`**, **`watchfor_home_alerting`** — the settings of a Home Assistant home, and who is told about what in it, how urgently and when.
+- **`watchfor_sandbox_group`**, **`watchfor_sandbox_key`** — groups of short-lived sandboxes that report from inside, and the keys that let them report.
 - **`watchfor_report_schedule`** — who gets the weekly and the monthly report.
 - **`watchfor_status_page`**, **`watchfor_status_page_component`**, **`watchfor_status_page_component_order`**, **`watchfor_status_page_announcement`** — a status page built from monitors and from the status pages of the services you depend on.
 - **`watchfor_locations`** — the probe locations monitors run from.
@@ -18,6 +19,7 @@ Manage [WatchFor](https://watchfor.io) uptime and infrastructure monitoring as c
 - **List resources** for `terraform query` (Terraform 1.14+) and a **resource identity** on every resource — find what an organization already has, generate its configuration, import it with an empty plan.
 - Data sources **`watchfor_monitor`** and **`watchfor_monitors`** — one monitor of any type with its status, or the monitors of a type, tag or name prefix.
 - Data sources **`watchfor_home`** and **`watchfor_homes`** — one Home Assistant home with its checks, or all homes.
+- Data sources **`watchfor_sandbox_group`** and **`watchfor_sandbox_groups`** — one group of sandboxes with its keys and what its sandboxes report, or all groups.
 - Data sources **`watchfor_contact_group`**, **`watchfor_contact_groups`**, **`watchfor_hosts`**, **`watchfor_organization`** and **`watchfor_plan`** — what exists in the organization, and the limits of its plan.
 
 ```terraform
@@ -65,6 +67,7 @@ The provider is on the [Terraform Registry](https://registry.terraform.io/provid
 - [On-call](docs/guides/on-call.md): members, schedules, escalation policies
 - [A status page as code](docs/guides/status-page.md): components by tag, their order, a third-party dependency
 - [Homes](docs/guides/homes.md): Home Assistant homes, one set of rules for many
+- [Sandboxes](docs/guides/sandboxes.md): groups, where their key belongs, their alert rules
 - [State and secrets](docs/guides/state-and-secrets.md): what is stored in state, write-only attributes, organization variables
 - [Actions](docs/guides/actions.md): checks, pauses and maintenance on demand
 - [Importing existing objects](docs/guides/importing.md): import IDs and identities

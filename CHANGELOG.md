@@ -2,6 +2,19 @@
 
 Versions follow [Semantic Versioning](https://semver.org) in terms of your configuration and state: a major version is needed to remove or rename an attribute, to change an import ID or a default. Entries are written by hand, newest first.
 
+## 0.3.0 (2026-12-27)
+
+Sandboxes: groups of sandboxes, their keys and their alert rules as code. The sandboxes themselves appear when they report and are not managed.
+
+FEATURES:
+
+* **New resource:** `watchfor_sandbox_group` — a group of sandboxes: `name`, `sandbox_provider` and `paused`. The key that WatchFor makes together with a group is revoked right after the create, so that only the keys in the configuration work. Changing `sandbox_provider` replaces the group and deletes its history. Destroying a group deletes its keys, sandboxes, alert rules and history.
+* **New resource:** `watchfor_sandbox_key` — a key that signs the tokens of the sandboxes. WatchFor shows it once, so `key` is kept in the state (sensitive). Every argument, and a change in `rotation_triggers`, replaces it.
+* **New data sources:** `watchfor_sandbox_group` — one group by ID or exact name, with its working keys and what its sandboxes report; `watchfor_sandbox_groups` — every group.
+* **New list resource** for `terraform query` (Terraform 1.14 or later): `watchfor_sandbox_group`, filtered by the start of the name.
+* `watchfor_alert_rule` manages the rules of a group with the group's `monitor_id`; `adopt_system_rule` takes over a default one.
+* New guide: [Sandboxes](docs/guides/sandboxes.md).
+
 ## 0.2.0 (2026-12-22)
 
 Homes: the settings and the alerting of Home Assistant installs as code. Home Assistant registers a home and decides what it checks; the provider manages what WatchFor decides about it.

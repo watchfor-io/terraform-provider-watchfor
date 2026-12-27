@@ -94,7 +94,7 @@ func adoptWithQuery(t *testing.T, prefix, monitorID string) {
 		// monitor's settings, such as "Blocked by bot protection").
 		"watchfor_http_monitor": 1, "watchfor_alert_rule": monitorRuleCount(t, monitorID),
 		"watchfor_contact": 1, "watchfor_contact_group": 1, "watchfor_notification_channel": 1,
-		"watchfor_maintenance_window": 1, "watchfor_status_page": 1, "watchfor_on_call_schedule": 1, "watchfor_escalation_policy": 1,
+		"watchfor_maintenance_window": 1, "watchfor_sandbox_group": 1, "watchfor_status_page": 1, "watchfor_on_call_schedule": 1, "watchfor_escalation_policy": 1,
 	}
 	total := 0
 	for typ, n := range want {
@@ -160,6 +160,7 @@ func adoptByIdentity(t *testing.T, ids map[string]string) {
 		{"watchfor_contact_group.team", fmt.Sprintf("id = %q", ids["contact_group"])},
 		{"watchfor_notification_channel.pager", "id = " + ids["channel"]},
 		{"watchfor_maintenance_window.upgrade", fmt.Sprintf("id = %q", ids["maintenance_window"])},
+		{"watchfor_sandbox_group.agents", fmt.Sprintf("id = %q", ids["sandbox_group"])},
 		{"watchfor_status_page.public", fmt.Sprintf("id = %q", ids["status_page"])},
 		{"watchfor_on_call_schedule.primary", "id = " + ids["schedule"]},
 		{"watchfor_escalation_policy.critical", "id = " + ids["policy"]},

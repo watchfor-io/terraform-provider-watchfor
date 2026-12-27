@@ -87,6 +87,12 @@ func objectOf(t *testing.T, schema *tfprotov6.Schema, values map[string]tftypes.
 
 func configuredServer(t *testing.T, api *fakeAPI) (tfprotov6.ProviderServer, *tfprotov6.GetProviderSchemaResponse) {
 	t.Helper()
+	return configuredServerAt(t, api.server.URL)
+}
+
+// configuredServerAt configures the provider for a fake API at url.
+func configuredServerAt(t *testing.T, url string) (tfprotov6.ProviderServer, *tfprotov6.GetProviderSchemaResponse) {
+	t.Helper()
 	t.Setenv("WATCHFOR_API_KEY", "")
 	server, err := providerserver.NewProtocol6WithError(provider.New("test")())()
 	if err != nil {
@@ -100,7 +106,7 @@ func configuredServer(t *testing.T, api *fakeAPI) (tfprotov6.ProviderServer, *tf
 	resp, err := server.ConfigureProvider(ctx, &tfprotov6.ConfigureProviderRequest{
 		Config: objectOf(t, schemas.Provider, map[string]tftypes.Value{
 			"api_key":  tftypes.NewValue(tftypes.String, "wf_live_0123456789abcdef0123456789abcdef01234567"),
-			"base_url": tftypes.NewValue(tftypes.String, api.server.URL+"/api/v1"),
+			"base_url": tftypes.NewValue(tftypes.String, url+"/api/v1"),
 		}),
 	})
 	if err != nil {
